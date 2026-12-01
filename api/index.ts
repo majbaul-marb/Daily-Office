@@ -2,7 +2,7 @@
 // vercel.json rewrites every /api/* request to this function; all routing
 // and behaviour live in ./_lib.ts (shared with the local test harness).
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { handleApi } from "./_lib.ts";
+import { handleApi } from "./_lib.js";
 
 export const config = { maxDuration: 30 };
 
