@@ -187,7 +187,7 @@ const state = {
   color: localStorage.getItem("odw-color-theme") || "teal",
   view: "dashboard",
   profile: null,
-  departments: [], meetings: [], yearMeetings: [], todos: [], legal: [],
+  departments: [], meetings: [], yearMeetings: [], yearCache: {}, todos: [], legal: [],
   year: new Date().getFullYear(), month: new Date().getMonth(),
   menuOpen: false, search: "", filter: "all", editId: null, renameId: null,
 };
@@ -210,6 +210,7 @@ const T = {
     todoCount:(t,r)=>`মোট: ${num(t)}টি • বাকি: ${num(r)}টি`,
     result:"রেজাল্ট", lastHearing:"Last Hearing", upcoming:"Upcoming Hearing", notAnnounced:"এখনো ঘোষণা হয়নি",
     checkedAt:"সর্বশেষ যাচাই", openCase:"মামলার পেজ খুলুন ↗", refreshAll:"🔄 Hearing হালনাগাদ", refreshing:"হালনাগাদ হচ্ছে…",
+    hearingsUpdated:"Hearing-এর তথ্য হালনাগাদ হয়েছে।",
     removeCard:"কার্ড সরান", cardNo:(i)=>`কার্ড ${num(i)}`, cardsCount:(n)=>`${num(n)}টি কার্ড`,
     legalSub:"যেকোনো কার্ডে চাপ দিলে সংশ্লিষ্ট মামলার পেজ নতুন ট্যাবে খুলবে।",
     addCard:"নতুন কার্ড যোগ করুন", cardName:"কার্ডের নাম (যেমন 12/2026)", cardUrl:"মামলার পেজের লিংক",
@@ -245,6 +246,7 @@ const T = {
     todoCount:(t,r)=>`Total: ${t} • Remaining: ${r}`,
     result:"Result", lastHearing:"Last Hearing", upcoming:"Upcoming Hearing", notAnnounced:"Not announced yet",
     checkedAt:"Last checked", openCase:"Open case page ↗", refreshAll:"🔄 Refresh hearings", refreshing:"Refreshing…",
+    hearingsUpdated:"Hearing information has been updated.",
     removeCard:"Remove card", cardNo:(i)=>`Card ${i}`, cardsCount:(n)=>`${n} card${n === 1 ? "" : "s"}`,
     legalSub:"Tap any card to open the case page in a new tab.",
     addCard:"Add a new card", cardName:"Card name (e.g. 12/2026)", cardUrl:"Case page link",
@@ -289,9 +291,29 @@ async function loadAll() {
   ]);
   await loadMeetings();
 }
+/* Meetings are cached per year: one GET /api/meetings/all?year=YYYY fetch
+   returns every row of that year; the visible month is derived locally, so
+   month switching (Prev/Next, dropdown, summary tiles) needs no network. */
+function deriveMonth() {
+  const rows = state.yearCache[state.year] || [];
+  state.yearMeetings = rows;
+  state.meetings = rows.filter(m => m.month === state.month + 1);
+}
+async function ensureYear(year) {
+  if (!state.yearCache[year]) {
+    state.yearCache[year] = await api(`/api/meetings/all?year=${year}`);
+  }
+}
 async function loadMeetings() {
-  state.meetings = await api(`/api/meetings?year=${state.year}&month=${state.month + 1}`);
-  state.yearMeetings = await api(`/api/meetings/all?year=${state.year}`);
+  await ensureYear(state.year);
+  deriveMonth();
+}
+/* Switch the visible month: purely local (sync render) when the target
+   year is already cached; one /all fetch only for an uncached year. */
+function goMonth(m, y) {
+  state.month = m; state.year = y; state.editId = null;
+  if (state.yearCache[y]) { deriveMonth(); render(); }
+  else { loadMeetings().then(() => render()); }
 }
 const meetingOf = (deptId) => state.meetings.find(m => m.dept_id === deptId);
 const doneCount = (list) => list.filter(m => m.done).length;
@@ -304,6 +326,20 @@ function fmtDate(iso) {
     : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+/* "Last checked" timestamp: full date + time in Asia/Dhaka. Stored values are
+   ISO datetimes; old date-only rows fall back to the plain date. */
+function fmtChecked(iso) {
+  if (!iso) return "—";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return fmtDate(iso);
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return fmtDate(String(iso).slice(0, 10));
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(d)) parts[p.type] = p.value;
+  const mi = Number(parts.month) - 1, time = `${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+  return state.lang === "bn"
+    ? `${num(parts.day)} ${MONTHS.bn[mi]} ${num(parts.year)}, ${num(time)}`
+    : `${MONTHS.en[mi]} ${parts.day}, ${parts.year}, ${time}`;
+}
 
 /* ================= optimistic mutations =================
    Apply the change to local state and re-render immediately, then sync
@@ -454,6 +490,8 @@ function dashboardView() {
   const legalLines = state.legal.map(c => `
     <div style="margin-top:12px">
       <div style="font-weight:700;font-size:16px">${num(esc(c.name))}</div>
+      <div class="small muted" style="margin-top:2px">${L.lastHearing}: <b>${fmtDate(c.last_hearing)}</b></div>
+      <div class="small muted" style="margin-top:2px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b></div>
       <div class="small muted" style="margin-top:2px">${L.result} - ${esc(c.last_result || "")}</div>
     </div>`).join("");
   const todos = state.todos.map(x => `
@@ -623,19 +661,19 @@ function meetingView() {
 }
 function bindMeeting() {
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
-  $("#sel-month").onchange = async (e) => { state.month = Number(e.target.value); state.editId = null; await loadMeetings(); render(); };
-  $("#sel-year").onchange = async (e) => { state.year = Number(e.target.value); state.editId = null; await loadMeetings(); render(); };
-  const step = async (dir) => {
+  $("#sel-month").onchange = (e) => { goMonth(Number(e.target.value), state.year); };
+  $("#sel-year").onchange = (e) => { goMonth(state.month, Number(e.target.value)); };
+  const step = (dir) => {
     let m = state.month + dir, y = state.year;
     if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
-    state.month = m; state.year = y; state.editId = null; await loadMeetings(); render();
+    goMonth(m, y);
   };
   $("#prev-m").onclick = () => step(-1);
   $("#next-m").onclick = () => step(1);
   const si = $("#m-search");
   si.oninput = () => { state.search = si.value; clearTimeout(state._st); state._st = setTimeout(() => { const v = si.value, pos = si.selectionStart; render(); const n = $("#m-search"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
   document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { state.filter = b.dataset.filter; render(); });
-  document.querySelectorAll("[data-month]").forEach(b => b.onclick = async () => { state.month = Number(b.dataset.month); state.editId = null; await loadMeetings(); render(); });
+  document.querySelectorAll("[data-month]").forEach(b => b.onclick = () => { goMonth(Number(b.dataset.month), state.year); });
   document.querySelectorAll("[data-done]").forEach(b => b.onclick = () => {
     const id = Number(b.dataset.done), snap = snapshotMeeting(id), date = todayISO();
     optimistic("meeting:" + id,
@@ -675,7 +713,7 @@ function legalView() {
     <div class="small" style="margin-top:6px">${L.lastHearing}: <b>${fmtDate(c.last_hearing)}</b></div>
     <div class="small" style="margin-top:5px">${L.result} - ${esc(c.last_result || "")}</div>
     <div class="small" style="margin-top:5px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b></div>
-    ${c.checked_at ? `<div class="small muted" style="margin-top:5px">${L.checkedAt}: ${fmtDate(c.checked_at.slice(0,10))}</div>` : ""}
+    ${c.checked_at ? `<div class="small muted" style="margin-top:5px">${L.checkedAt}: ${fmtChecked(c.checked_at)}</div>` : ""}
     <a href="${esc(c.url)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="btn opencase">${L.openCase}</button></a>
     <button class="btn removecard" data-legal-del="${c.id}">${L.removeCard}</button>
   </div>`).join("");
@@ -688,6 +726,7 @@ function legalView() {
     <button class="btn ghost" id="legal-refresh-all">${L.refreshAll}</button>
   </div>
   <p class="muted" style="margin:12px 0 0">${L.legalSub}</p>
+  ${state._legalUpdated ? `<p class="okmsg" style="margin:8px 0 0">${L.hearingsUpdated}</p>` : ""}
   <div class="grid g-legal mt">${cards || `<p class="muted">${L.legalEmpty}</p>`}</div>
   <div class="card mt form" style="max-width:520px">
     <h3 style="margin:0">${L.addCard}</h3>
@@ -699,7 +738,7 @@ function legalView() {
 }
 function bindLegal() {
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
-  $("#legal-refresh-all").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = t().refreshing; await post("/api/legal/refresh", {}); state.legal = await api("/api/legal"); render(); };
+  $("#legal-refresh-all").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = t().refreshing; await post("/api/legal/refresh", {}); state.legal = await api("/api/legal"); state._legalUpdated = true; render(); };
   document.querySelectorAll("[data-legal-del]").forEach(b => b.onclick = () => {
     if (!confirm(t().confirmDelete)) return;
     const id = Number(b.dataset.legalDel), idx = state.legal.findIndex(c => c.id === id);
@@ -725,7 +764,7 @@ function bindLegal() {
   const stale = state.legal.some(c => !c.checked_at || (Date.now() - new Date(c.checked_at).getTime() > 24 * 3600 * 1000));
   if (stale && !state._legalRefreshing) {
     state._legalRefreshing = true;
-    post("/api/legal/refresh", {}).then(async () => { state.legal = await api("/api/legal"); state._legalRefreshing = false; if (state.view === "legal") render(); }).catch(() => { state._legalRefreshing = false; });
+    post("/api/legal/refresh", {}).then(async () => { state.legal = await api("/api/legal"); state._legalRefreshing = false; state._legalUpdated = true; if (state.view === "legal") render(); }).catch(() => { state._legalRefreshing = false; });
   }
 }
 
@@ -784,11 +823,13 @@ function bindDepts() {
         state.departments.splice(idx, 1);
         state.meetings = state.meetings.filter(m => m.dept_id !== id);
         state.yearMeetings = state.yearMeetings.filter(m => m.dept_id !== id);
+        state.yearCache[state.year] = state.yearMeetings;
       },
       () => post("/api/departments/delete", { id }),
       () => {
         state.departments.splice(Math.min(idx, state.departments.length), 0, item);
         state.meetings = prevMeetings; state.yearMeetings = prevYear;
+        state.yearCache[state.year] = prevYear;
       });
   });
 }
@@ -1063,6 +1104,7 @@ async function drawPoster() {
 
 /* ================= render / init ================= */
 async function render() {
+  if (state.view !== "legal") state._legalUpdated = false;
   if (!state.token) {
     // Paint the login card synchronously so there is no blank-white phase
     // while /api/auth/state is in flight. The login variant doubles as the
