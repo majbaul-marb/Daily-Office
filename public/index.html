@@ -130,13 +130,14 @@ aside.todo{width:360px;flex:none}
 .sticon{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none;margin-top:1px}
 .sticon.p{background:#fee2e2;color:#dc2626}.sticon.d{background:#dcfce7;color:#15803d}
 :root[data-theme="dark"] .sticon.p{background:#7f1d1d;color:#fecaca} :root[data-theme="dark"] .sticon.d{background:#14532d;color:#bbf7d0}
-.mbtns{display:flex;gap:8px;margin-top:14px}
-.btn.donebtn{flex:1;background:var(--green-btn);color:#fff;border:none;border-radius:12px;padding:11px 10px;font-weight:700;font-size:15px}
-.btn.donebtn:hover{filter:brightness(1.07)}
-.btn.undobtn{flex:1;background:var(--surface);color:var(--danger);border:1px solid var(--border);border-radius:12px;padding:11px 10px;font-weight:700;font-size:15px}
-.btn.undobtn:hover{background:#fef2f2}
-:root[data-theme="dark"] .btn.undobtn:hover{background:#2a1515}
-.btn.notesbtn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:11px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+.mbtns{display:flex;gap:10px;margin-top:16px}
+.donebtn{flex:1;background:var(--green-btn);color:#fff;border:none;border-radius:12px;padding:14px 12px;font-weight:700;font-size:15.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.10),0 2px 8px rgba(21,154,73,.28)}
+.donebtn:hover{filter:brightness(1.07)}
+.undobtn{flex:1;background:var(--surface);color:var(--danger);border:1px solid var(--border);border-radius:12px;padding:14px 12px;font-weight:700;font-size:15.5px}
+.undobtn:hover{background:#fef2f2}
+:root[data-theme="dark"] .undobtn:hover{background:#2a1515}
+.notesbtn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px 18px;font-weight:600;font-size:14.5px;white-space:nowrap}
+.notesbtn:hover{border-color:var(--accent)}
 .editor{margin-top:12px;border-top:1px dashed var(--border);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .editor input[type="date"]{max-width:170px}
 .editor input[type="text"]{flex:1;min-width:130px}
@@ -257,7 +258,7 @@ const T = {
     loginSub:"Log in to continue", pwAgain:"Repeat password",
     badPw:"Wrong password", badUser:"Wrong username", pwMismatch:"Passwords do not match", weakPw:"Password must be at least 4 characters",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"Poster — PNG",
-    markDone:"✓ Mark Done", markPending:"↩ Back to Pending", dateNotes:"Date / Notes", saveBtn:"Save", notesPh:"Write a note...",
+    markDone:"✓ Mark Done", markPending:"↩ Back to Pending", dateNotes:"Date / Note", saveBtn:"Save", notesPh:"Write a note...",
     prev:"‹ Prev", next:"Next ›", searchPh:"Search by department name...",
     fAll:"All", fDone:"Done", fPending:"Pending",
     statTotal:"Total departments", statDone:"Meetings held (Done)", statPending:"Meetings not held (Pending)",
