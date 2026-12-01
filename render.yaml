@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: office-daily-work-dashboard
+    runtime: docker
+    plan: starter # persistent disks require a paid plan; on the free plan
+                 # the SQLite file lives on ephemeral storage and resets
+                 # whenever the service restarts/redeploys.
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: office-dashboard-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>অফিস ড্যাশবোর্ড — Office Daily Work Dashboard</title>
+<style>
+:root{
+  --accent:#0f766e; --accent2:#14b8a6; --bg:#f3f6f5; --surface:#ffffff; --surface2:#eef4f2;
+  --text:#12211e; --muted:#5b6f6a; --border:#d8e4e0; --danger:#dc2626; --ok:#16a34a;
+  --shadow:0 6px 24px rgba(15,60,52,.08);
+}
+:root[data-color="purple"]{ --accent:#6d28c9; --accent2:#8b5cf6; }
+:root[data-color="blue"]{ --accent:#0369a1; --accent2:#0ea5e9; }
+:root[data-color="orange"]{ --accent:#c2410c; --accent2:#f97316; }
+:root[data-theme="dark"]{
+  --bg:#0d1514; --surface:#16211f; --surface2:#1c2a27; --text:#e7f0ed; --muted:#9db3ad; --border:#2b3f3a;
+  --shadow:0 6px 24px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:15px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px 16px;font-weight:600;font-size:15px}
+.btn:hover{background:var(--accent2)}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:var(--danger)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:18px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+.badge.ok{background:#dcfce7;color:#166534}.badge.pend{background:#fee2e2;color:#991b1b}.badge.neutral{background:var(--surface2);color:var(--muted)}
+:root[data-theme="dark"] .badge.ok{background:#14532d;color:#bbf7d0}
+:root[data-theme="dark"] .badge.pend{background:#7f1d1d;color:#fecaca}
+/* header */
+header{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30}
+.hrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px}
+@media(min-width:640px){.hrow{padding:10px 16px}}
+@media(min-width:1024px){.hrow{padding:10px 24px}}
+.logo-mark{width:40px;height:40px;border-radius:12px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex:none}
+.htitle{font-size:19px;font-weight:700;line-height:1.15}
+.hsub{font-size:11.5px;color:var(--muted)}
+.hspace{flex:1}
+.langswitch{display:flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;flex:none}
+.langswitch button{border:none;background:var(--surface);color:var(--muted);padding:6px 12px;font-weight:700;font-size:13px}
+.langswitch button.on{background:var(--accent);color:#fff}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--text);flex:none;overflow:hidden;padding:0}
+.iconbtn img{width:100%;height:100%;object-fit:cover}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;border:none;flex:none;overflow:hidden;padding:0}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.dropdown{position:absolute;right:0;top:48px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);min-width:210px;padding:6px;z-index:50}
+.dropdown button{display:block;width:100%;text-align:left;background:none;border:none;padding:10px 12px;border-radius:9px;font-size:15px;color:var(--text)}
+.dropdown button:hover{background:var(--surface2)}
+nav{display:flex;gap:6px;width:100%;padding:0 12px 10px;overflow-x:auto}
+@media(min-width:1024px){nav{padding:0 24px 10px}}
+nav button{border:none;background:transparent;color:var(--muted);font-weight:600;font-size:15px;padding:8px 14px;border-radius:10px;white-space:nowrap}
+nav button.on{background:var(--accent);color:#fff}
+main{width:100%;padding:16px 12px 40px}
+@media(min-width:640px){main{padding:18px 16px 40px}}
+@media(min-width:1024px){main{padding:22px 24px 48px}}
+/* dashboard */
+.dash-head{text-align:center;margin:6px 0 4px}
+.dash-head h1{font-size:30px;margin:0}
+.dash-flex{display:flex;gap:18px;align-items:flex-start;margin-top:20px}
+.dash-left{flex:1;min-width:0}
+.modgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(min-width:1280px){.modgrid{grid-template-columns:repeat(3,1fr)}}
+.modcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:16px;cursor:pointer;display:flex;flex-direction:column;height:100%;min-height:230px}
+.modcard:hover{border-color:var(--accent)}
+.modcard h3{margin:0;font-size:16.5px}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.progress{height:10px;border-radius:99px;background:var(--border);overflow:hidden;flex:1}
+.progress>div{height:100%;background:var(--accent);border-radius:99px}
+aside.todo{width:360px;flex:none}
+@media(max-width:1023px){.dash-flex{flex-direction:column}aside.todo{width:100%}}
+.todo-item{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid var(--border)}
+.todo-item span{flex:1;word-break:break-word}
+.todo-item.done span{text-decoration:line-through;color:var(--muted)}
+.del{background:none;border:none;color:var(--danger);font-size:15px;padding:2px 4px}
+/* generic grids */
+.grid{display:grid;gap:14px}
+.g-dept{grid-template-columns:1fr}
+@media(min-width:640px){.g-dept{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1280px){.g-dept{grid-template-columns:repeat(3,1fr)}}
+.g-legal{grid-template-columns:1fr}
+@media(min-width:640px){.g-legal{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1280px){.g-legal{grid-template-columns:repeat(3,1fr)}}
+.months{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.months{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1280px){.months{grid-template-columns:repeat(4,1fr)}}
+.month-tile{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface);cursor:pointer;text-align:left;color:var(--text)}
+.month-tile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mt{margin-top:16px}.mb{margin-bottom:14px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.err{color:var(--danger);font-size:14px;min-height:20px}
+.okmsg{color:var(--ok);font-size:14px;min-height:20px}
+/* login */
+.loginwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.logincard{width:100%;max-width:380px}
+.logincard h1{font-size:23px;margin:10px 0 4px;text-align:center}
+.logincard .field{margin-top:12px}
+.logincard input{width:100%}
+.logincard .btn{width:100%;margin-top:16px;padding:12px}
+/* settings swatches */
+.swatch{width:52px;height:52px;border-radius:14px;border:3px solid transparent;cursor:pointer}
+.swatch.on{border-color:var(--text)}
+select,input[type="date"]{max-width:100%}
+.photo-big{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--accent)}
+.photo-ph{width:110px;height:110px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700}
+.form label{display:block;font-size:13.5px;color:var(--muted);margin:14px 0 5px}
+.form input,.form select{width:100%}
+.menuwrap{position:relative}
+details.exportmenu{position:relative;display:inline-block}
+details.exportmenu summary{list-style:none}
+details.exportmenu .dropdown{left:0;right:auto;top:44px}
+details.exportmenu .dropdown button{text-decoration:none;color:var(--text)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ================= state & i18n ================= */
+const $ = (s, el=document) => el.querySelector(s);
+const state = {
+  token: localStorage.getItem("odw-token") || "",
+  lang: localStorage.getItem("odw-lang") || "bn",
+  theme: localStorage.getItem("odw-theme") || "light",
+  color: localStorage.getItem("odw-color-theme") || "teal",
+  view: "dashboard",
+  profile: null,
+  departments: [], meetings: [], todos: [], legal: [],
+  year: new Date().getFullYear(), month: new Date().getMonth(),
+  menuOpen: false,
+};
+document.documentElement.dataset.theme = state.theme;
+document.documentElement.dataset.color = state.color === "teal" ? "" : state.color;
+if (state.color === "teal") document.documentElement.removeAttribute("data-color"); else document.documentElement.dataset.color = state.color;
+
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const num = (n) => state.lang === "bn" ? String(n).replace(/\d/g, d => BN_DIGITS[d]) : String(n);
+const MONTHS = {
+  bn: ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"],
+  en: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+};
+const T = {
+  bn: { dash:"ড্যাশবোর্ড", meeting:"Monthly Meeting", legal:"Legal", depts:"ডিপার্টমেন্ট",
+    dashTitle:"অফিসের কাজ", todayWork:"আজকের অফিসের কাজ",
+    done:"Done", pending:"Pending", totalDepts:(n)=>`মোট: ${num(n)}টি ডিপার্টমেন্ট`,
+    notYet:"এখনো মিটিং হয়নি:", allDone:"সব ডিপার্টমেন্টের মিটিং হয়ে গেছে 🎉",
+    todoTitle:"করণীয় তালিকা (To-Do List)", todoPh:"নতুন কাজ লিখুন...", add:"যোগ করুন",
+    todoEmpty:"কোনো কাজ নেই। উপরে নতুন কাজ যোগ করুন।", clearDone:"হয়ে যাওয়া কাজ মুছুন",
+    todoCount:(t,r)=>`মোট: ${num(t)}টি • বাকি: ${num(r)}টি`,
+    result:"রেজাল্ট", lastHearing:"Last Hearing", upcoming:"Upcoming Hearing", notAnnounced:"এখনো ঘোষণা হয়নি",
+    checkedAt:"সর্বশেষ যাচাই", openCase:"মামলার পেজ খুলুন", refresh:"🔄 Hearing হালনাগাদ", delete:"মুছুন",
+    addCard:"নতুন কার্ড যোগ করুন", cardName:"কার্ডের নাম (যেমন 12/2026)", cardUrl:"মামলার পেজের লিংক",
+    settings:"Settings", logout:"Log Out", myProfile:"আমার প্রোফাইল (My Profile)",
+    name:"নাম", username:"ইউজারনেম", role:"সদস্যপদ / রোল", mobile:"মোবাইল নাম্বার", photo:"প্রোফাইল ছবি",
+    save:"সেভ করুন", saved:"সেভ হয়েছে ✓", back:"← ফিরে যান", changePhoto:"ছবি বদলান", removePhoto:"ছবি সরান",
+    usernamePh:"লগইনের জন্য ইউজারনেম", mobilePh:"মোবাইল নাম্বার", namePh:"আপনার নাম",
+    sysTheme:"System Theme", lightDark:"লাইট / ডার্ক", light:"লাইট", dark:"ডার্ক",
+    accent:"রঙ (Accent)", teal:"Teal", purple:"Royal Purple", blue:"Ocean Blue", orange:"Sunset Orange",
+    pwChange:"Password বদলান", curPw:"বর্তমান Password", newPw:"নতুন Password", pwBtn:"Password বদলান",
+    pwOk:"Password বদলে গেছে ✓", pwBad:"বর্তমান Password মেলেনি",
+    login:"লগ ইন", password:"Password", usernameOpt:"ইউজারনেম (ঐচ্ছিক)",
+    setupTitle:"Password সেট করুন", setupSub:"প্রথমবার ব্যবহারের জন্য নিজের Password সেট করুন", setupBtn:"Password সেট করুন",
+    loginSub:"চালিয়ে যেতে লগ ইন করুন", pwAgain:"Password আবার লিখুন",
+    badPw:"Password মেলেনি", badUser:"ইউজারনেম মেলেনি", pwMismatch:"দুটি Password মেলেনি", weakPw:"Password অন্তত ৪ অক্ষরের হতে হবে",
+    export:"Export ⬇", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"পোস্টার — PNG",
+    markDone:"✓ Done করুন", markPending:"↩ Pending করুন", date:"তারিখ", notes:"নোট", notesPh:"নোট লিখুন...",
+    summary:(y)=>`${num(y)} সালের মাসভিত্তিক সারসংক্ষেপ`, deptMgmt:"ডিপার্টমেন্ট ব্যবস্থাপনা",
+    addDept:"নতুন ডিপার্টমেন্ট", addDeptBtn:"যোগ করুন", rename:"নাম বদলান", deptNamePh:"ডিপার্টমেন্টের নাম",
+    confirmDelete:"মুছে ফেলতে চান তো?", legalEmpty:"কোনো কার্ড নেই।",
+  },
+  en: { dash:"Dashboard", meeting:"Monthly Meeting", legal:"Legal", depts:"Departments",
+    dashTitle:"Office Work", todayWork:"Today's Office Work",
+    done:"Done", pending:"Pending", totalDepts:(n)=>`Total: ${n} departments`,
+    notYet:"Meetings not held yet:", allDone:"All departments have met 🎉",
+    todoTitle:"To-Do List", todoPh:"Write a new task...", add:"Add",
+    todoEmpty:"No tasks. Add a new task above.", clearDone:"Clear completed",
+    todoCount:(t,r)=>`Total: ${t} • Remaining: ${r}`,
+    result:"Result", lastHearing:"Last Hearing", upcoming:"Upcoming Hearing", notAnnounced:"Not announced yet",
+    checkedAt:"Last checked", openCase:"Open case page", refresh:"🔄 Refresh hearings", delete:"Delete",
+    addCard:"Add a new card", cardName:"Card name (e.g. 12/2026)", cardUrl:"Case page link",
+    settings:"Settings", logout:"Log Out", myProfile:"My Profile",
+    name:"Name", username:"Username", role:"Membership / Role", mobile:"Mobile number", photo:"Profile photo",
+    save:"Save", saved:"Saved ✓", back:"← Back", changePhoto:"Change photo", removePhoto:"Remove photo",
+    usernamePh:"Username for login", mobilePh:"Mobile number", namePh:"Your name",
+    sysTheme:"System Theme", lightDark:"Light / Dark", light:"Light", dark:"Dark",
+    accent:"Colour (Accent)", teal:"Teal", purple:"Royal Purple", blue:"Ocean Blue", orange:"Sunset Orange",
+    pwChange:"Change password", curPw:"Current password", newPw:"New password", pwBtn:"Change password",
+    pwOk:"Password changed ✓", pwBad:"Current password did not match",
+    login:"Log in", password:"Password", usernameOpt:"Username (optional)",
+    setupTitle:"Set your password", setupSub:"Set your own password for first use", setupBtn:"Set password",
+    loginSub:"Log in to continue", pwAgain:"Repeat password",
+    badPw:"Wrong password", badUser:"Wrong username", pwMismatch:"Passwords do not match", weakPw:"Password must be at least 4 characters",
+    export:"Export ⬇", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"Poster — PNG",
+    markDone:"✓ Mark Done", markPending:"↩ Back to Pending", date:"Date", notes:"Notes", notesPh:"Write a note...",
+    summary:(y)=>`${y} month-by-month summary`, deptMgmt:"Department management",
+    addDept:"New department", addDeptBtn:"Add", rename:"Rename", deptNamePh:"Department name",
+    confirmDelete:"Delete this?", legalEmpty:"No cards.",
+  },
+};
+const t = () => T[state.lang];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ================= API ================= */
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "x-session": state.token, ...(opts.headers || {}) } });
+  if (res.status === 401 && state.token) { state.token = ""; localStorage.removeItem("odw-token"); render(); throw new Error("unauthorized"); }
+  return res.json();
+}
+const post = (path, data) => api(path, { method: "POST", body: JSON.stringify(data || {}) });
+
+async function loadAll() {
+  [state.departments, state.todos, state.legal, state.profile] = await Promise.all([
+    api("/api/departments"), api("/api/todos"), api("/api/legal"), api("/api/profile"),
+  ]);
+  await loadMeetings();
+}
+async function loadMeetings() {
+  state.meetings = await api(`/api/meetings?year=${state.year}&month=${state.month + 1}`);
+  state.yearMeetings = await api(`/api/meetings/all?year=${state.year}`);
+}
+const meetingOf = (deptId) => state.meetings.find(m => m.dept_id === deptId);
+const doneCount = (list) => list.filter(m => m.done).length;
+/* ================= auth views ================= */
+function themeBtn() {
+  return `<button class="iconbtn" id="themeBtn" aria-label="Light/Dark">${state.theme === "dark" ? "☀️" : "🌙"}</button>`;
+}
+function langSwitch() {
+  return `<div class="langswitch"><button data-lang="bn" class="${state.lang==='bn'?'on':''}">BEN</button><button data-lang="en" class="${state.lang==='en'?'on':''}">Eng</button></div>`;
+}
+function bindChrome() {
+  document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { state.lang = b.dataset.lang; localStorage.setItem("odw-lang", state.lang); render(); });
+  const tb = $("#themeBtn"); if (tb) tb.onclick = () => { state.theme = state.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = state.theme; localStorage.setItem("odw-theme", state.theme); render(); };
+}
+function loginView(passwordSet) {
+  const L = t();
+  $("#app").innerHTML = `<div class="loginwrap"><div class="card logincard">
+    <div class="row" style="justify-content:space-between"><div class="logo-mark">অ</div><div class="row" style="gap:8px">${langSwitch()}${themeBtn()}</div></div>
+    <h1>${passwordSet ? L.login : L.setupTitle}</h1>
+    <p class="muted small" style="text-align:center;margin:0">${passwordSet ? L.loginSub : L.setupSub}</p>
+    ${passwordSet ? `<div class="field"><input id="li-user" placeholder="${L.usernameOpt}" autocomplete="username"></div>` : ""}
+    <div class="field"><input id="li-pw" type="password" placeholder="${L.password}" autocomplete="current-password"></div>
+    ${passwordSet ? "" : `<div class="field"><input id="li-pw2" type="password" placeholder="${L.pwAgain}"></div>`}
+    <div class="err" id="li-err"></div>
+    <button class="btn" id="li-btn">${passwordSet ? L.login : L.setupBtn}</button>
+  </div></div>`;
+  bindChrome();
+  const submit = async () => {
+    const pw = $("#li-pw").value, err = $("#li-err");
+    if (!passwordSet) {
+      if (pw.length < 4) { err.textContent = L.weakPw; return; }
+      if (pw !== $("#li-pw2").value) { err.textContent = L.pwMismatch; return; }
+      const r = await post("/api/auth/setup", { password: pw });
+      if (!r.ok) { err.textContent = L.weakPw; return; }
+      state.token = r.token; localStorage.setItem("odw-token", r.token);
+    } else {
+      const r = await post("/api/auth/login", { username: $("#li-user").value.trim() || null, password: pw });
+      if (!r.ok) { err.textContent = r.error === "bad_username" ? L.badUser : L.badPw; return; }
+      state.token = r.token; localStorage.setItem("odw-token", r.token);
+    }
+    await loadAll(); render();
+  };
+  $("#li-btn").onclick = submit;
+  $("#li-pw").onkeydown = (e) => { if (e.key === "Enter") submit(); };
+}
+
+/* ================= app shell ================= */
+function shell(content) {
+  const L = t(), p = state.profile || {};
+  const initial = esc((p.name || "S").trim().charAt(0).toUpperCase() || "S");
+  const avatar = p.photo ? `<img src="${p.photo}" alt="">` : initial;
+  const tab = (v, label) => `<button data-view="${v}" class="${state.view===v?'on':''}">${label}</button>`;
+  $("#app").innerHTML = `
+  <header>
+    <div class="hrow">
+      <div class="logo-mark">অ</div>
+      <div><div class="htitle">${state.lang==='bn' ? "অফিস ড্যাশবোর্ড" : "Office Dashboard"}</div><div class="hsub">Office Daily Work Dashboard</div></div>
+      <div class="hspace"></div>
+      ${langSwitch()}
+      <div class="menuwrap">
+        <button class="avatar" id="avatarBtn">${avatar}</button>
+        ${state.menuOpen ? `<div class="dropdown">
+          <button data-act="profile">${L.myProfile}</button>
+          <button data-act="settings">${L.settings}</button>
+          <button data-act="logout">${L.logout}</button>
+        </div>` : ""}
+      </div>
+    </div>
+    <nav>${tab("dashboard", L.dash)}${tab("meeting", L.meeting)}${tab("legal", L.legal)}${tab("departments", L.depts)}</nav>
+  </header>
+  <main>${content}</main>`;
+  bindChrome();
+  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { state.view = b.dataset.view; state.menuOpen = false; render(); });
+  $("#avatarBtn").onclick = (e) => { e.stopPropagation(); state.menuOpen = !state.menuOpen; render(); };
+  document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
+    const a = b.dataset.act; state.menuOpen = false;
+    if (a === "logout") { await post("/api/auth/logout"); state.token = ""; localStorage.removeItem("odw-token"); render(); return; }
+    state.view = a === "profile" ? "profile" : "settings"; render();
+  });
+}
+
+/* ================= dashboard ================= */
+function dashboardView() {
+  const L = t();
+  const total = state.departments.length, done = doneCount(state.meetings);
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const pendingNames = state.departments.filter(d => !meetingOf(d.id)?.done).map(d => d.name);
+  const remaining = state.todos.filter(x => !x.done).length;
+  const legalLines = state.legal.map(c => `
+    <div style="margin-top:10px">
+      <div style="font-weight:700">${num(esc(c.name))}</div>
+      <div class="small muted">${L.result} - ${esc(c.last_result || "")}</div>
+    </div>`).join("");
+  const todos = state.todos.map(x => `
+    <div class="todo-item ${x.done ? 'done' : ''}">
+      <input type="checkbox" data-todo-toggle="${x.id}" ${x.done ? 'checked' : ''} style="width:18px;height:18px">
+      <span>${esc(x.text)}</span>
+      <button class="del" data-todo-del="${x.id}" title="Delete">🗑</button>
+    </div>`).join("");
+  return `
+  <div class="dash-head"><h1>${L.dashTitle}</h1></div>
+  <div class="dash-flex">
+    <div class="dash-left"><div class="modgrid">
+      <div class="modcard" data-goto="meeting">
+        <h3>${num(1)}. ${L.meeting}</h3>
+        <div class="mt" style="margin-top:8px"><span class="badge neutral">${MONTHS[state.lang][state.month]} ${num(state.year)}</span></div>
+        <div class="row" style="margin-top:10px;gap:6px">
+          <span class="badge ok">✓ ${L.done}: ${num(done)}টি</span>
+          <span class="badge pend">⌛ ${L.pending}: ${num(total - done)}টি</span>
+          <span class="badge neutral">${L.totalDepts(total)}</span>
+        </div>
+        <div class="mt" style="margin-top:12px">
+          ${pendingNames.length ? `<div class="small" style="color:var(--danger);font-weight:600">${L.notYet}</div>
+          <div class="small muted clamp3">${pendingNames.map(esc).join(" • ")}</div>` : `<div class="small" style="color:var(--ok)">${L.allDone}</div>`}
+        </div>
+        <div class="row" style="margin-top:auto;padding-top:14px;gap:10px">
+          <div class="progress"><div style="width:${pct}%"></div></div>
+          <b>${num(pct)}%</b>
+        </div>
+      </div>
+      <div class="modcard" data-goto="legal">
+        <div class="row" style="gap:10px">
+          <div style="width:52px;height:52px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:26px">⚖️</div>
+          <h3>${num(2)}. ${L.legal}</h3>
+        </div>
+        ${legalLines}
+      </div>
+    </div></div>
+    <aside class="todo"><div class="card">
+      <div class="row" style="justify-content:space-between"><b>📝 ${L.todoTitle}</b><span class="badge neutral">${L.todoCount(state.todos.length, remaining)}</span></div>
+      <div class="row" style="margin-top:12px">
+        <input id="todo-input" placeholder="${L.todoPh}" style="flex:1;min-width:120px">
+        <button class="btn" id="todo-add">${L.add}</button>
+      </div>
+      <div style="margin-top:8px">${todos || `<p class="muted small">${L.todoEmpty}</p>`}</div>
+      ${state.todos.some(x => x.done) ? `<button class="btn ghost sm mt" id="todo-clear">${L.clearDone}</button>` : ""}
+    </div></aside>
+  </div>`;
+}
+function bindDashboard() {
+  document.querySelectorAll("[data-goto]").forEach(el => el.onclick = () => { state.view = el.dataset.goto; render(); });
+  const add = async () => {
+    const inp = $("#todo-input"), v = inp.value.trim(); if (!v) return;
+    await post("/api/todos", { text: v }); state.todos = await api("/api/todos"); render();
+  };
+  $("#todo-add").onclick = add;
+  $("#todo-input").onkeydown = (e) => { if (e.key === "Enter") add(); };
+  document.querySelectorAll("[data-todo-toggle]").forEach(c => c.onchange = async () => { await post("/api/todos/toggle", { id: Number(c.dataset.todoToggle), done: c.checked }); state.todos = await api("/api/todos"); render(); });
+  document.querySelectorAll("[data-todo-del]").forEach(b => b.onclick = async () => { await post("/api/todos/delete", { id: Number(b.dataset.todoDel) }); state.todos = await api("/api/todos"); render(); });
+  const clr = $("#todo-clear"); if (clr) clr.onclick = async () => { await post("/api/todos/clear-done"); state.todos = await api("/api/todos"); render(); };
+}
+
+/* ================= monthly meeting ================= */
+function meetingView() {
+  const L = t();
+  const years = []; for (let y = 2024; y <= 2030; y++) years.push(y);
+  const cards = state.departments.map((d, i) => {
+    const m = meetingOf(d.id), done = !!m?.done;
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between"><b>${num(i + 1)}. ${esc(d.name)}</b>
+      <span class="badge ${done ? 'ok' : 'pend'}">${done ? "✓ " + L.done : "⌛ " + L.pending}</span></div>
+      ${done ? `<div class="small muted mt" style="margin-top:8px">${L.date}: ${esc(m.date || "")}${m.notes ? ` • ${esc(m.notes)}` : ""}</div>` : ""}
+      <div class="mt" style="margin-top:12px">
+        ${done ? `<div class="row"><input type="date" id="dt-${d.id}" value="${esc(m.date || "")}"><input id="nt-${d.id}" placeholder="${L.notesPh}" value="${esc(m.notes || "")}" style="flex:1;min-width:110px"><button class="btn ghost sm" data-save="${d.id}">${L.save}</button></div>
+        <button class="btn ghost sm mt" data-pending="${d.id}" style="margin-top:10px">${L.markPending}</button>`
+        : `<button class="btn sm" data-done="${d.id}">${L.markDone}</button>`}
+      </div>
+    </div>`;
+  }).join("");
+  const tiles = MONTHS[state.lang].map((mn, i) => {
+    const ms = state.yearMeetings.filter(m => m.month === i + 1);
+    const dn = doneCount(ms), pc = state.departments.length ? Math.round(dn / state.departments.length * 100) : 0;
+    return `<button class="month-tile ${state.month === i ? 'on' : ''}" data-month="${i}">
+      <div style="font-weight:700">${mn}</div>
+      <div class="small muted">${L.done}: ${num(dn)}/${num(state.departments.length)}</div>
+      <div class="progress" style="margin-top:8px"><div style="width:${pc}%"></div></div>
+    </button>`;
+  }).join("");
+  return `
+  <div class="row" style="justify-content:space-between">
+    <h2 style="margin:0">${L.meeting}</h2>
+    <div class="row">
+      <select id="sel-month">${MONTHS[state.lang].map((mn, i) => `<option value="${i}" ${state.month===i?'selected':''}>${mn}</option>`).join("")}</select>
+      <select id="sel-year">${years.map(y => `<option value="${y}" ${state.year===y?'selected':''}>${num(y)}</option>`).join("")}</select>
+      <details class="exportmenu"><summary class="btn">${L.export}</summary>
+        <div class="dropdown">
+          <button data-exp="xls">${L.excel}</button><button data-exp="csv">${L.csv}</button>
+          <button data-exp="png">${L.png}</button><button data-exp="jpg">${L.jpg}</button>
+          <button data-exp="poster">${L.poster}</button>
+        </div></details>
+    </div>
+  </div>
+  <div class="grid g-dept mt">${cards}</div>
+  <div class="card mt"><h3 style="margin-top:0">${L.summary(state.year)}</h3><div class="months">${tiles}</div></div>`;
+}
+function bindMeeting() {
+  $("#sel-month").onchange = async (e) => { state.month = Number(e.target.value); await loadMeetings(); render(); };
+  $("#sel-year").onchange = async (e) => { state.year = Number(e.target.value); await loadMeetings(); render(); };
+  document.querySelectorAll("[data-month]").forEach(b => b.onclick = async () => { state.month = Number(b.dataset.month); await loadMeetings(); render(); });
+  const todayISO = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
+    await post("/api/meetings/set", { deptId: Number(b.dataset.done), year: state.year, month: state.month + 1, done: true, date: todayISO, notes: "" });
+    await loadMeetings(); render();
+  });
+  document.querySelectorAll("[data-pending]").forEach(b => b.onclick = async () => {
+    await post("/api/meetings/set", { deptId: Number(b.dataset.pending), year: state.year, month: state.month + 1, done: false, date: null, notes: "" });
+    await loadMeetings(); render();
+  });
+  document.querySelectorAll("[data-save]").forEach(b => b.onclick = async () => {
+    const id = Number(b.dataset.save);
+    await post("/api/meetings/set", { deptId: id, year: state.year, month: state.month + 1, done: true, date: $(`#dt-${id}`).value || null, notes: $(`#nt-${id}`).value });
+    await loadMeetings(); render();
+  });
+  document.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => doExport(b.dataset.exp));
+}
+
+/* ================= legal ================= */
+function fmtDate(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso + "T00:00:00");
+  return state.lang === "bn"
+    ? `${num(d.getDate())} ${MONTHS.bn[d.getMonth()]} ${num(d.getFullYear())}`
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+function legalView() {
+  const L = t();
+  const cards = state.legal.map(c => `<div class="card">
+    <h3 style="margin:0 0 8px">${num(esc(c.name))}</h3>
+    <div class="small">${L.lastHearing}: <b>${fmtDate(c.last_hearing)}</b></div>
+    <div class="small" style="margin-top:4px">${L.result} - ${esc(c.last_result || "")}</div>
+    <div class="small" style="margin-top:4px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b></div>
+    ${c.checked_at ? `<div class="small muted" style="margin-top:4px">${L.checkedAt}: ${fmtDate(c.checked_at.slice(0,10))}</div>` : ""}
+    <div class="row mt" style="margin-top:14px">
+      <a href="${esc(c.url)}" target="_blank" rel="noopener"><button class="btn sm">${L.openCase}</button></a>
+      <button class="btn ghost sm" data-refresh="${c.id}">${L.refresh}</button>
+      <button class="btn danger sm" data-legal-del="${c.id}">${L.delete}</button>
+    </div>
+  </div>`).join("");
+  return `<h2 style="margin-top:0">${t().legal}</h2>
+  <div class="grid g-legal">${cards || `<p class="muted">${t().legalEmpty}</p>`}</div>
+  <div class="card mt form" style="max-width:520px">
+    <h3 style="margin:0">${t().addCard}</h3>
+    <label>${t().cardName}</label><input id="lc-name">
+    <label>${t().cardUrl}</label><input id="lc-url">
+    <div class="okmsg" id="lc-msg"></div>
+    <button class="btn" id="lc-add">${t().add}</button>
+  </div>`;
+}
+function bindLegal() {
+  document.querySelectorAll("[data-refresh]").forEach(b => b.onclick = async () => { b.textContent = "…"; await post("/api/legal/refresh", { id: Number(b.dataset.refresh) }); state.legal = await api("/api/legal"); render(); });
+  document.querySelectorAll("[data-legal-del]").forEach(b => b.onclick = async () => { if (!confirm(t().confirmDelete)) return; await post("/api/legal/delete", { id: Number(b.dataset.legalDel) }); state.legal = await api("/api/legal"); render(); });
+  $("#lc-add").onclick = async () => {
+    const name = $("#lc-name").value.trim(), url = $("#lc-url").value.trim(); if (!name || !url) return;
+    await post("/api/legal", { name, url }); state.legal = await api("/api/legal"); render();
+  };
+  // auto-refresh stale hearing data (>24h or never checked), once per page open
+  const stale = state.legal.some(c => !c.checked_at || (Date.now() - new Date(c.checked_at).getTime() > 24 * 3600 * 1000));
+  if (stale && !state._legalRefreshing) {
+    state._legalRefreshing = true;
+    post("/api/legal/refresh", {}).then(async () => { state.legal = await api("/api/legal"); state._legalRefreshing = false; if (state.view === "legal") render(); }).catch(() => { state._legalRefreshing = false; });
+  }
+}
+
+/* ================= departments ================= */
+function deptView() {
+  const L = t();
+  const rows = state.departments.map((d, i) => `<div class="todo-item">
+    <b>${num(i + 1)}.</b><span>${esc(d.name)}</span>
+    <button class="btn ghost sm" data-rename="${d.id}">${L.rename}</button>
+    <button class="del" data-dept-del="${d.id}">🗑</button></div>`).join("");
+  return `<h2 style="margin-top:0">${L.deptMgmt}</h2>
+  <div class="card"><div>${rows}</div>
+    <div class="row mt"><input id="dept-new" placeholder="${L.deptNamePh}" style="flex:1;min-width:160px"><button class="btn" id="dept-add">${L.addDeptBtn}</button></div>
+  </div>`;
+}
+function bindDepts() {
+  $("#dept-add").onclick = async () => { const v = $("#dept-new").value.trim(); if (!v) return; await post("/api/departments", { name: v }); state.departments = await api("/api/departments"); render(); };
+  document.querySelectorAll("[data-rename]").forEach(b => b.onclick = async () => {
+    const d = state.departments.find(x => x.id === Number(b.dataset.rename));
+    const v = prompt(t().deptNamePh, d.name); if (v && v.trim()) { await post("/api/departments/update", { id: d.id, name: v.trim() }); state.departments = await api("/api/departments"); render(); }
+  });
+  document.querySelectorAll("[data-dept-del]").forEach(b => b.onclick = async () => { if (!confirm(t().confirmDelete)) return; await post("/api/departments/delete", { id: Number(b.dataset.deptDel) }); state.departments = await api("/api/departments"); await loadMeetings(); render(); });
+}
+
+/* ================= profile & settings ================= */
+function profileView() {
+  const L = t(), p = state.profile || {};
+  return `<button class="btn ghost sm" data-back>${L.back}</button>
+  <div class="card mt form" style="max-width:560px">
+    <h2 style="margin:0">${L.myProfile}</h2>
+    <label>${L.photo}</label>
+    <div class="row">${p.photo ? `<img class="photo-big" src="${p.photo}">` : `<div class="photo-ph">${esc((p.name || "S").charAt(0).toUpperCase())}</div>`}
+      <label class="btn ghost sm" style="margin:0">${L.changePhoto}<input type="file" id="pf-photo" accept="image/*" hidden></label>
+      ${p.photo ? `<button class="btn ghost sm" id="pf-photo-del">${L.removePhoto}</button>` : ""}
+    </div>
+    <label>${L.name}</label><input id="pf-name" value="${esc(p.name || "")}" placeholder="${L.namePh}">
+    <label>${L.username}</label><input id="pf-user" value="${esc(p.username || "")}" placeholder="${L.usernamePh}">
+    <label>${L.role}</label><div><span class="badge neutral" style="font-size:14px;padding:6px 14px">${esc(p.role || "Admin")}</span></div>
+    <label>${L.mobile}</label><input id="pf-mobile" value="${esc(p.mobile || "")}" placeholder="${L.mobilePh}">
+    <div class="okmsg" id="pf-msg"></div>
+    <button class="btn" id="pf-save">${L.save}</button>
+  </div>`;
+}
+function bindProfile() {
+  $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
+  $("#pf-photo").onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = async () => { await post("/api/profile", { photo: r.result }); state.profile = await api("/api/profile"); render(); };
+    r.readAsDataURL(f);
+  };
+  const del = $("#pf-photo-del"); if (del) del.onclick = async () => { await post("/api/profile", { photo: null }); state.profile = await api("/api/profile"); render(); };
+  $("#pf-save").onclick = async () => {
+    await post("/api/profile", { name: $("#pf-name").value, username: $("#pf-user").value, mobile: $("#pf-mobile").value });
+    state.profile = await api("/api/profile"); $("#pf-msg").textContent = t().saved; render();
+  };
+}
+function settingsView() {
+  const L = t(), p = state.profile || {};
+  const sw = (c, label, col) => `<div style="text-align:center"><button class="swatch ${state.color===c?'on':''}" data-color="${c}" style="background:${col}"></button><div class="small muted">${label}</div></div>`;
+  return `<button class="btn ghost sm" data-back>${L.back}</button>
+  <div class="card mt form" style="max-width:560px">
+    <h2 style="margin:0">${L.settings}</h2>
+    <label>${L.name}</label>
+    <div class="row"><input id="st-name" value="${esc(p.name || "")}" style="flex:1"><button class="btn" id="st-name-save">${L.save}</button></div>
+    <div class="okmsg" id="st-msg"></div>
+    <h3 class="mt">${L.sysTheme}</h3>
+    <label>${L.lightDark}</label>
+    <div class="row">
+      <button class="btn ${state.theme==='light'?'':'ghost'}" data-theme-set="light">☀️ ${L.light}</button>
+      <button class="btn ${state.theme==='dark'?'':'ghost'}" data-theme-set="dark">🌙 ${L.dark}</button>
+    </div>
+    <label>${L.accent}</label>
+    <div class="row" style="gap:14px">${sw("teal", L.teal, "#0f766e")}${sw("purple", L.purple, "#6d28c9")}${sw("blue", L.blue, "#0369a1")}${sw("orange", L.orange, "#c2410c")}</div>
+    <h3 class="mt">${L.pwChange}</h3>
+    <label>${L.curPw}</label><input type="password" id="st-cur">
+    <label>${L.newPw}</label><input type="password" id="st-new">
+    <div class="err" id="st-pw-err"></div><div class="okmsg" id="st-pw-ok"></div>
+    <button class="btn" id="st-pw-btn">${L.pwBtn}</button>
+    <div class="mt"><button class="btn ghost" data-goto-depts>${L.deptMgmt}</button></div>
+  </div>`;
+}
+function bindSettings() {
+  $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
+  $("#st-name-save").onclick = async () => { await post("/api/profile", { name: $("#st-name").value }); state.profile = await api("/api/profile"); $("#st-msg").textContent = t().saved; };
+  document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { state.theme = b.dataset.themeSet; document.documentElement.dataset.theme = state.theme; localStorage.setItem("odw-theme", state.theme); render(); });
+  document.querySelectorAll("[data-color]").forEach(b => b.onclick = () => {
+    state.color = b.dataset.color;
+    if (state.color === "teal") document.documentElement.removeAttribute("data-color"); else document.documentElement.dataset.color = state.color;
+    localStorage.setItem("odw-color-theme", state.color); render();
+  });
+  $("#st-pw-btn").onclick = async () => {
+    const r = await post("/api/auth/change-password", { current: $("#st-cur").value, next: $("#st-new").value });
+    if (r.ok) { $("#st-pw-ok").textContent = t().pwOk; $("#st-pw-err").textContent = ""; }
+    else { $("#st-pw-err").textContent = t().pwBad; $("#st-pw-ok").textContent = ""; }
+  };
+  $("[data-goto-depts]").onclick = () => { state.view = "departments"; render(); };
+}
+
+/* ================= exports ================= */
+function rowsData() {
+  return state.departments.map((d, i) => {
+    const m = meetingOf(d.id);
+    return { sl: i + 1, name: d.name, status: m?.done ? "Done" : "Pending", date: m?.done ? (m.date || "") : "" };
+  });
+}
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function doExport(kind) {
+  const rows = rowsData(), mn = MONTHS.en[state.month], fileBase = `Monthly-Meeting-${mn}-${state.year}`;
+  if (kind === "csv") {
+    const csv = "SL,Department,Status,Date\n" + rows.map(r => `${r.sl},"${r.name.replace(/"/g,'""')}",${r.status},${r.date}`).join("\n");
+    download(new Blob([csv], { type: "text/csv" }), fileBase + ".csv"); return;
+  }
+  if (kind === "xls") {
+    const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">
+      <tr><th>SL</th><th>Department</th><th>Status</th><th>Date</th></tr>
+      ${rows.map(r => `<tr><td>${r.sl}</td><td>${esc(r.name)}</td><td>${r.status}</td><td>${r.date}</td></tr>`).join("")}</table></body></html>`;
+    download(new Blob([html], { type: "application/vnd.ms-excel" }), fileBase + ".xls"); return;
+  }
+  if (kind === "poster") { drawPoster(fileBase); return; }
+  drawTableImage(kind === "jpg" ? "image/jpeg" : "image/png", fileBase + (kind === "jpg" ? ".jpg" : ".png"));
+}
+function loadLogo() { return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = "/logo.png"; }); }
+function longDate() { return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+async function drawTableImage(mime, fname) {
+  const rows = rowsData(), W = 1100, M = 12, CW = W - M * 2;
+  const logo = await loadLogo().catch(() => null);
+  const logoH = logo ? Math.round(336 * logo.naturalHeight / logo.naturalWidth) : 0;
+  const headY = logoH + 46 + 58, rowH = 84, H = headY + 56 + rows.length * rowH + M;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+  if (logo) x.drawImage(logo, (W - 336) / 2, 6, 336, logoH);
+  let y = logoH + 12;
+  x.fillStyle = "#e6e0f5"; x.fillRect(0, y, W, 40);
+  x.fillStyle = "#3b2d5c"; x.font = "600 21px sans-serif"; x.textAlign = "center";
+  x.fillText(longDate(), W / 2, y + 27); y += 52;
+  x.fillStyle = "#12211e"; x.font = "700 30px sans-serif";
+  x.fillText("Department Wise Monthly Meeting", W / 2, y + 30); y += 58;
+  const cols = [70, 560, 200, 246], heads = ["SL", "Department", "Status", "Date"];
+  let cx = M;
+  x.fillStyle = "#0f766e"; x.fillRect(M, y, CW, 56);
+  x.fillStyle = "#fff"; x.font = "700 20px sans-serif";
+  heads.forEach((h, i) => { x.fillText(h, cx + cols[i] / 2, y + 36); cx += cols[i]; });
+  y += 56;
+  rows.forEach((r, ri) => {
+    x.fillStyle = ri % 2 ? "#f4f8f7" : "#ffffff"; x.fillRect(M, y, CW, rowH);
+    x.strokeStyle = "#d8e4e0"; x.strokeRect(M, y, CW, rowH);
+    cx = M;
+    x.fillStyle = "#12211e"; x.font = "30px sans-serif"; x.textAlign = "center";
+    x.fillText(String(r.sl), cx + cols[0] / 2, y + 52); cx += cols[0];
+    x.textAlign = "left"; x.fillText(r.name, cx + 14, y + 52, cols[1] - 24); cx += cols[1];
+    // status pill
+    const label = r.status, pw = 150, px = cx + (cols[2] - pw) / 2;
+    x.fillStyle = r.status === "Done" ? "#dcfce7" : "#fee2e2";
+    x.beginPath(); x.roundRect(px, y + 22, pw, 42, 21); x.fill();
+    x.fillStyle = r.status === "Done" ? "#166534" : "#991b1b"; x.font = "600 26px sans-serif"; x.textAlign = "center";
+    x.fillText(label, cx + cols[2] / 2, y + 53); cx += cols[2];
+    x.fillStyle = "#12211e"; x.font = "30px sans-serif";
+    x.fillText(r.date || "—", cx + cols[3] / 2, y + 52);
+    y += rowH;
+  });
+  cv.toBlob(b => download(b, fname), mime, 0.92);
+}
+async function drawPoster(fileBase) {
+  const rows = rowsData(), W = 1400, M = 32;
+  const total = rows.length, done = rows.filter(r => r.status === "Done").length, pct = total ? Math.round(done / total * 100) : 0;
+  const logo = await loadLogo().catch(() => null);
+  const logoH = logo ? Math.round(300 * logo.naturalHeight / logo.naturalWidth) : 0;
+  const logoCardH = logoH + 36, titleY = logoCardH + 96, panelY = titleY + 40, panelH = 348, rowsY = panelY + panelH + 28;
+  const rowH = 134, H = rowsY + rows.length * (rowH + 14) + 30;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#8338ec"); g.addColorStop(0.55, "#6d28c9"); g.addColorStop(1, "#3b0a6e");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W * 0.2, 120, 40, W * 0.2, 120, 520);
+  glow.addColorStop(0, "rgba(216,180,254,.45)"); glow.addColorStop(1, "rgba(216,180,254,0)");
+  x.fillStyle = glow; x.fillRect(0, 0, W, H);
+  // logo card
+  x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect(M, 28, W - M * 2, logoCardH, 26); x.fill();
+  if (logo) x.drawImage(logo, (W - 300) / 2, 46, 300, logoH);
+  // title
+  x.fillStyle = "#ffffff"; x.textAlign = "center"; x.font = "700 58px sans-serif";
+  x.fillText("Department Wise Monthly Meeting", W / 2, titleY);
+  x.font = "400 36px sans-serif"; x.fillStyle = "#e9d5ff";
+  x.fillText(`${MONTHS.en[state.month]} ${state.year}`, W / 2, titleY + 52);
+  // summary panel
+  x.fillStyle = "rgba(255,255,255,.13)"; x.beginPath(); x.roundRect(M, panelY, W - M * 2, panelH, 26); x.fill();
+  x.strokeStyle = "rgba(255,255,255,.35)"; x.stroke();
+  // ring (green arc), geometry verified to fit "100%" + "Completed" inside
+  const ringCx = M + 190, ringCy = panelY + panelH / 2, ringR = 118, lw = 26;
+  x.lineWidth = lw; x.strokeStyle = "rgba(255,255,255,.28)";
+  x.beginPath(); x.arc(ringCx, ringCy, ringR, 0, Math.PI * 2); x.stroke();
+  const ag = x.createLinearGradient(ringCx - ringR, ringCy - ringR, ringCx + ringR, ringCy + ringR);
+  ag.addColorStop(0, "#4ade80"); ag.addColorStop(1, "#15803d");
+  x.strokeStyle = ag; x.lineCap = "round";
+  x.beginPath(); x.arc(ringCx, ringCy, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct / 100); x.stroke();
+  x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle";
+  x.font = "700 64px sans-serif"; x.fillText(pct + "%", ringCx, ringCy - 20);
+  x.font = "400 26px sans-serif"; x.fillStyle = "#e9d5ff"; x.fillText("Completed", ringCx, ringCy + 32);
+  x.textBaseline = "alphabetic";
+  // stat cards
+  const stats = [["Total", total], ["Done", done], ["Pending", total - done]];
+  const sx0 = ringCx + ringR + 72, swd = 240, sh = 196, sy = panelY + (panelH - sh) / 2;
+  stats.forEach(([label, v], i) => {
+    const sx = sx0 + i * (swd + 22);
+    x.fillStyle = "rgba(255,255,255,.16)"; x.beginPath(); x.roundRect(sx, sy, swd, sh, 20); x.fill();
+    x.fillStyle = "#fff"; x.font = "700 80px sans-serif"; x.fillText(String(v), sx + swd / 2, sy + 105);
+    x.font = "400 33px sans-serif"; x.fillStyle = "#e9d5ff"; x.fillText(label, sx + swd / 2, sy + 155);
+  });
+  // department rows
+  let y = rowsY;
+  x.textAlign = "left";
+  rows.forEach(r => {
+    x.fillStyle = "rgba(255,255,255,.13)"; x.beginPath(); x.roundRect(M, y, W - M * 2, rowH, 22); x.fill();
+    x.strokeStyle = "rgba(255,255,255,.3)"; x.stroke();
+    x.fillStyle = "#ffffff"; x.font = "600 38px sans-serif";
+    const name = r.name.length > 46 ? r.name.slice(0, 46) + "…" : r.name;
+    x.fillText(name, M + 34, y + 58, W - M * 2 - 320);
+    if (r.status === "Done") {
+      x.fillStyle = "#4ade80"; x.font = "700 40px sans-serif"; x.fillText("✓", M + 36, y + 108);
+      x.fillStyle = "#e9d5ff"; x.font = "400 33px sans-serif"; x.fillText(r.date || "", M + 84, y + 106);
+    } else {
+      const label = "Pending", tw = 168;
+      x.fillStyle = "#dc2626"; x.beginPath(); x.roundRect(M + 34, y + 74, tw, 44, 22); x.fill();
+      x.fillStyle = "#fff"; x.font = "600 30px sans-serif"; x.textAlign = "center"; x.fillText(label, M + 34 + tw / 2, y + 106); x.textAlign = "left";
+    }
+    y += rowH + 14;
+  });
+  cv.toBlob(b => download(b, `Monthly-Meeting-Poster-${MONTHS.en[state.month]}-${state.year}.png`), "image/png");
+}
+
+/* ================= render / init ================= */
+async function render() {
+  if (!state.token) {
+    const s = await fetch("/api/auth/state").then(r => r.json()).catch(() => ({ passwordSet: true }));
+    loginView(!!s.passwordSet); return;
+  }
+  if (!state.profile) { try { await loadAll(); } catch { return; } }
+  const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings] };
+  const [view, bind] = views[state.view] || views.dashboard;
+  shell(view()); bind();
+}
+render();
+</script>
+</body>
+</html>

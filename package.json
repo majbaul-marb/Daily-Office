@@ -1,0 +1,1 @@
+{"dependencies":{"@libsql/client":"^0.15.0"},"name":"office-daily-work-dashboard","private":true,"scripts":{"dev":"bun --watch run server/index.ts","dev:vercel":"node scripts/dev-local.ts","start":"bun run server/index.ts"},"type":"module","version":"1.0.0"}
