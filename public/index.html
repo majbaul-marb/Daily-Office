@@ -4,175 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>অফিস ড্যাশবোর্ড — Office Daily Work Dashboard</title>
-<style>
-:root{
-  --accent:#0f766e; --accent2:#14b8a6; --bg:#f7f9f8; --surface:#ffffff; --surface2:#f1f5f3;
-  --text:#16232e; --muted:#64748b; --border:#e4ebe8; --danger:#dc2626; --danger-d:#b91c1c; --ok:#16a34a; --ok-d:#15803d;
-  --shadow:0 1px 3px rgba(20,50,45,.04);
-  --green-btn:linear-gradient(180deg,#23b96f,#159a49);
-}
-:root[data-color="purple"]{ --accent:#6d28c9; --accent2:#8b5cf6; }
-:root[data-color="blue"]{ --accent:#0369a1; --accent2:#0ea5e9; }
-:root[data-color="orange"]{ --accent:#c2410c; --accent2:#f97316; }
-:root[data-theme="dark"]{
-  --bg:#0d1514; --surface:#16211f; --surface2:#1c2a27; --text:#e7f0ed; --muted:#9db3ad; --border:#2b3f3a;
-  --shadow:0 1px 3px rgba(0,0,0,.3);
-}
-*{box-sizing:border-box}
-body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;background:var(--bg);color:var(--text)}
-button{font-family:inherit;cursor:pointer}
-input,select,textarea{font-family:inherit;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 14px;font-size:15px}
-input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
-.btn{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:10px 18px;font-weight:600;font-size:15px}
-.btn:hover{background:var(--accent2)}
-.btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
-.btn.danger{background:var(--danger)}
-.btn.sm{padding:6px 12px;font-size:13.5px;border-radius:8px}
-.btn:disabled{opacity:.55;cursor:default}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:24px}
-.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
-.badge.ok{background:#dcfce7;color:#15803d}.badge.pend{background:#fee2e2;color:#b91c1b}.badge.pend{color:#b91c1c}
-.badge.neutral{background:var(--surface2);color:var(--muted)}
-.badge.month{background:#e2f0ec;color:#0b6e63;font-weight:700}
-:root[data-theme="dark"] .badge.ok{background:#14532d;color:#bbf7d0}
-:root[data-theme="dark"] .badge.pend{background:#7f1d1d;color:#fecaca}
-:root[data-theme="dark"] .badge.month{background:#134e4a;color:#99f6e4}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 14px;font-weight:600;font-size:14.5px;color:var(--text)}
-.chip:hover{border-color:var(--accent)}
-/* header */
-header{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30}
-.hrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px}
-@media(min-width:640px){.hrow{padding:10px 16px}}
-@media(min-width:1024px){.hrow{padding:12px 24px}}
-.logo-mark{width:44px;height:44px;border-radius:13px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex:none}
-.htitle{font-size:20px;font-weight:700;line-height:1.15}
-.hsub{font-size:11.5px;color:var(--muted)}
-.hspace{flex:1}
-.langswitch{display:flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;flex:none;background:var(--surface)}
-.langswitch button{border:none;background:transparent;color:var(--muted);padding:7px 14px;font-weight:700;font-size:13px}
-.langswitch button.on{background:var(--accent);color:#fff;border-radius:999px}
-.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text);flex:none;padding:0}
-.iconbtn svg{width:19px;height:19px}
-.avatar{width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;border:none;flex:none;overflow:hidden;padding:0}
-.avatar img{width:100%;height:100%;object-fit:cover}
-.dropdown{position:absolute;right:0;top:50px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 24px rgba(20,50,45,.08);min-width:220px;padding:8px;z-index:50}
-.dropdown button{display:block;width:100%;text-align:left;background:none;border:none;padding:10px 12px;border-radius:9px;font-size:15px;color:var(--text)}
-.dropdown button:hover{background:var(--surface2)}
-nav{display:flex;gap:4px;width:100%;padding:2px 12px 12px;overflow-x:auto}
-@media(min-width:1024px){nav{padding:2px 24px 12px}}
-nav button{border:none;background:transparent;color:#3c4b57;font-weight:600;font-size:15.5px;padding:8px 16px;border-radius:10px;white-space:nowrap}
-:root[data-theme="dark"] nav button{color:var(--muted)}
-nav button.on{background:var(--accent);color:#fff}
-main{width:100%;padding:20px 12px 48px}
-@media(min-width:640px){main{padding:22px 16px 48px}}
-@media(min-width:1024px){main{padding:28px 24px 56px}}
-/* dashboard */
-.dash-head{text-align:center;margin:8px 0 2px}
-.dash-head h1{font-size:31px;margin:0;font-weight:800}
-.dash-flex{display:flex;gap:22px;align-items:flex-start;margin-top:24px}
-.dash-left{flex:1;min-width:0}
-.modgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
-@media(min-width:1280px){.modgrid{grid-template-columns:repeat(3,1fr)}}
-.modcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:22px;cursor:pointer;display:flex;flex-direction:column;height:100%;min-height:218px}
-.modcard:hover{border-color:var(--accent)}
-.modcard h3{margin:0;font-size:17px}
-.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.progress{height:6px;border-radius:99px;background:#e6edea;overflow:hidden;flex:1}
-:root[data-theme="dark"] .progress{background:#24382f}
-.progress>div{height:100%;background:var(--accent);border-radius:99px}
-aside.todo{width:360px;flex:none}
-@media(max-width:1023px){.dash-flex{flex-direction:column}aside.todo{width:100%}}
-.todo-item{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid var(--border)}
-.todo-item span{flex:1;word-break:break-word}
-.todo-item.done span{text-decoration:line-through;color:var(--muted)}
-.del{background:none;border:none;color:var(--danger);font-size:15px;padding:2px 4px;opacity:.75}
-.del:hover{opacity:1}
-/* generic */
-.grid{display:grid;gap:18px}
-.g-dept{grid-template-columns:1fr}
-@media(min-width:640px){.g-dept{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:1280px){.g-dept{grid-template-columns:repeat(3,1fr)}}
-.g-legal{grid-template-columns:1fr}
-@media(min-width:640px){.g-legal{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:1280px){.g-legal{grid-template-columns:repeat(3,1fr)}}
-.months{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-@media(min-width:640px){.months{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:1280px){.months{grid-template-columns:repeat(4,1fr)}}
-.month-tile{border:1px solid var(--border);border-radius:16px;padding:14px;background:var(--surface);cursor:pointer;text-align:left;color:var(--text)}
-.month-tile.on{border-color:var(--accent);background:#eef6f3;box-shadow:0 0 0 1px var(--accent) inset}
-:root[data-theme="dark"] .month-tile.on{background:#123330}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.mt{margin-top:16px}.mb{margin-bottom:14px}
-.muted{color:var(--muted)} .small{font-size:13px}
-.err{color:var(--danger);font-size:14px;min-height:20px}
-.okmsg{color:var(--ok);font-size:14px;min-height:20px}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);background:#16232e;color:#fff;padding:11px 20px;border-radius:12px;font-size:14.5px;font-weight:600;box-shadow:0 8px 24px rgba(20,50,45,.18);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:100;max-width:90vw;text-align:center}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-:root[data-theme="dark"] .toast{background:#e7f0ed;color:#16232e}
-/* meeting page */
-.pagehead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.pagehead h2{margin:0;font-size:24px;font-weight:800}
-.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
-.toolgroup{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:5px}
-.toolgroup .btn.ghost{border:none;box-shadow:none}
-.toolgroup select{border:none;background:transparent;font-weight:600;padding:7px 6px}
-.toolgroup select:focus{outline:none}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px}
-.statcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:22px 12px;text-align:center}
-.statcard .n{font-size:31px;font-weight:800;line-height:1.1}
-.statcard .l{font-size:13.5px;color:var(--muted);margin-top:3px}
-.searchrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
-.searchrow input{flex:1;min-width:200px;padding:11px 14px;border-radius:12px}
-.pill{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 18px;font-weight:600;font-size:14px}
-.pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.secttl{font-size:15.5px;font-weight:700;margin:22px 0 12px}
-.secttl.pend{color:var(--danger-d)} .secttl.done{color:var(--ok-d)}
-:root[data-theme="dark"] .secttl.pend{color:#fca5a5} :root[data-theme="dark"] .secttl.done{color:#86efac}
-.mcard{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:20px;display:flex;flex-direction:column}
-.mcard .nm{display:flex;gap:9px;align-items:flex-start;font-weight:700;font-size:15.5px;line-height:1.35}
-.sticon{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none;margin-top:1px}
-.sticon.p{background:#fee2e2;color:#dc2626}.sticon.d{background:#dcfce7;color:#15803d}
-:root[data-theme="dark"] .sticon.p{background:#7f1d1d;color:#fecaca} :root[data-theme="dark"] .sticon.d{background:#14532d;color:#bbf7d0}
-.mbtns{display:flex;gap:10px;margin-top:16px}
-.donebtn{flex:1;background:var(--green-btn);color:#fff;border:none;border-radius:12px;padding:14px 12px;font-weight:700;font-size:15.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.10),0 2px 8px rgba(21,154,73,.28)}
-.donebtn:hover{filter:brightness(1.07)}
-.undobtn{flex:1;background:var(--surface);color:var(--danger);border:1px solid var(--border);border-radius:12px;padding:14px 12px;font-weight:700;font-size:15.5px}
-.undobtn:hover{background:#fef2f2}
-:root[data-theme="dark"] .undobtn:hover{background:#2a1515}
-.notesbtn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px 18px;font-weight:600;font-size:14.5px;white-space:nowrap}
-.notesbtn:hover{border-color:var(--accent)}
-.editor{margin-top:12px;border-top:1px dashed var(--border);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.editor input[type="date"]{max-width:170px}
-.editor input[type="text"]{flex:1;min-width:130px}
-/* legal page */
-.casepill{background:#fdf0dd;color:#b45309;border-radius:999px;padding:4px 13px;font-weight:700;font-size:13px}
-:root[data-theme="dark"] .casepill{background:#451f03;color:#fcd34d}
-.casename{font-size:27px;font-weight:800;margin:14px 0 6px}
-.btn.opencase{width:100%;padding:13px;font-size:16px;font-weight:700;border-radius:12px;margin-top:16px}
-.btn.removecard{width:100%;padding:11px;font-size:15px;font-weight:700;border-radius:12px;margin-top:10px;background:var(--surface);color:var(--danger);border:1px solid var(--border)}
-.btn.removecard:hover{background:#fef2f2}
-:root[data-theme="dark"] .btn.removecard:hover{background:#2a1515}
-/* login */
-.loginwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
-.logincard{width:100%;max-width:384px}
-.logincard h1{font-size:23px;margin:12px 0 4px;text-align:center}
-.logincard .field{margin-top:12px}
-.logincard input{width:100%}
-.logincard .btn.submit{width:100%;margin-top:16px;padding:12px}
-/* settings swatches */
-.swatch{width:52px;height:52px;border-radius:14px;border:3px solid transparent;cursor:pointer}
-.swatch.on{border-color:var(--text)}
-select,input[type="date"]{max-width:100%}
-.photo-big{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--accent)}
-.photo-ph{width:110px;height:110px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700}
-.form label{display:block;font-size:13.5px;color:var(--muted);margin:14px 0 5px}
-.form input,.form select{width:100%}
-.menuwrap{position:relative}
-details.exportmenu{position:relative;display:inline-block}
-details.exportmenu summary{list-style:none}
-details.exportmenu summary::-webkit-details-marker{display:none}
-details.exportmenu .dropdown{left:auto;right:0;top:46px}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div id="app"></div>
@@ -204,31 +39,31 @@ const T = {
   bn: { dash:"ড্যাশবোর্ড", meeting:"Monthly Meeting", legal:"Legal", depts:"ডিপার্টমেন্ট",
     dashTitle:"অফিসের কাজ",
     done:"Done", pending:"Pending", totalDepts:(n)=>`মোট: ${num(n)}টি ডিপার্টমেন্ট`,
-    notYet:"এখনো মিটিং হয়নি:", allDone:"সব ডিপার্টমেন্টের মিটিং হয়ে গেছে 🎉",
+    notYet:"এখনো মিটিং হয়নি:", allDone:"সব ডিপার্টমেন্টের মিটিং হয়ে গেছে",
     todoTitle:"করণীয় তালিকা (To-Do List)", todoPh:"নতুন কাজ লিখুন...", add:"যোগ করুন",
     todoEmpty:"কোনো কাজ নেই। উপরে নতুন কাজ যোগ করুন।", clearDone:"হয়ে যাওয়া কাজ মুছুন",
     todoCount:(t,r)=>`মোট: ${num(t)}টি • বাকি: ${num(r)}টি`,
     result:"রেজাল্ট", lastHearing:"Last Hearing", upcoming:"Upcoming Hearing", notAnnounced:"এখনো ঘোষণা হয়নি",
-    checkedAt:"সর্বশেষ যাচাই", openCase:"মামলার পেজ খুলুন ↗", refreshAll:"🔄 Hearing হালনাগাদ", refreshing:"হালনাগাদ হচ্ছে…",
+    checkedAt:"সর্বশেষ যাচাই", openCase:"মামলার পেজ খুলুন", refreshAll:"Hearing হালনাগাদ", refreshing:"হালনাগাদ হচ্ছে…",
     hearingsUpdated:"Hearing-এর তথ্য হালনাগাদ হয়েছে।",
     removeCard:"কার্ড সরান", cardNo:(i)=>`কার্ড ${num(i)}`, cardsCount:(n)=>`${num(n)}টি কার্ড`,
     legalSub:"যেকোনো কার্ডে চাপ দিলে সংশ্লিষ্ট মামলার পেজ নতুন ট্যাবে খুলবে।",
     addCard:"নতুন কার্ড যোগ করুন", cardName:"কার্ডের নাম (যেমন 12/2026)", cardUrl:"মামলার পেজের লিংক",
     settings:"Settings", logout:"Log Out", myProfile:"আমার প্রোফাইল (My Profile)",
     name:"নাম", username:"ইউজারনেম", role:"সদস্যপদ / রোল", mobile:"মোবাইল নাম্বার", photo:"প্রোফাইল ছবি",
-    save:"সেভ করুন", saved:"সেভ হয়েছে ✓", back:"ড্যাশবোর্ড", cancel:"বাতিল", changePhoto:"ছবি বদলান", removePhoto:"ছবি সরান",
+    save:"সেভ করুন", saved:"সেভ হয়েছে", back:"ড্যাশবোর্ড", cancel:"বাতিল", changePhoto:"ছবি বদলান", removePhoto:"ছবি সরান",
     usernamePh:"লগইনের জন্য ইউজারনেম", mobilePh:"মোবাইল নাম্বার", namePh:"আপনার নাম",
     sysTheme:"System Theme", lightDark:"লাইট / ডার্ক", light:"লাইট", dark:"ডার্ক",
     accent:"রঙ (Accent)", teal:"Teal", purple:"Royal Purple", blue:"Ocean Blue", orange:"Sunset Orange",
     pwChange:"Password বদলান", curPw:"বর্তমান Password", newPw:"নতুন Password", pwBtn:"Password বদলান",
-    pwOk:"Password বদলে গেছে ✓", pwBad:"বর্তমান Password মেলেনি",
+    pwOk:"Password বদলে গেছে", pwBad:"বর্তমান Password মেলেনি",
     login:"লগ ইন", password:"Password", usernameOpt:"ইউজারনেম (ঐচ্ছিক)",
     setupTitle:"Password সেট করুন", setupSub:"প্রথমবার ব্যবহারের জন্য নিজের Password সেট করুন", setupBtn:"Password সেট করুন",
     loginSub:"চালিয়ে যেতে লগ ইন করুন", pwAgain:"Password আবার লিখুন",
     badPw:"Password মেলেনি", badUser:"ইউজারনেম মেলেনি", pwMismatch:"দুটি Password মেলেনি", weakPw:"Password অন্তত ৪ অক্ষরের হতে হবে",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"পোস্টার — PNG",
-    markDone:"✓ Done করুন", markPending:"↩ Pending করুন", dateNotes:"তারিখ / নোট", saveBtn:"সেভ করুন", notesPh:"নোট লিখুন...",
-    prev:"‹ আগের", next:"পরের ›", searchPh:"ডিপার্টমেন্টের নাম লিখে খুঁজুন...",
+    markDone:"Done করুন", markPending:"Pending করুন", dateNotes:"তারিখ / নোট", saveBtn:"সেভ করুন", notesPh:"নোট লিখুন...",
+    prev:"আগের", next:"পরের", searchPh:"ডিপার্টমেন্টের নাম লিখে খুঁজুন...",
     fAll:"সব", fDone:"Done", fPending:"Pending",
     statTotal:"মোট ডিপার্টমেন্ট", statDone:"মিটিং হয়েছে (Done)", statPending:"মিটিং হয়নি (Pending)",
     secPending:(n)=>`মিটিং হয়নি — Pending (${num(n)})`, secDone:(n)=>`মিটিং হয়েছে — Done (${num(n)})`,
@@ -240,31 +75,31 @@ const T = {
   en: { dash:"Dashboard", meeting:"Monthly Meeting", legal:"Legal", depts:"Departments",
     dashTitle:"Office Work",
     done:"Done", pending:"Pending", totalDepts:(n)=>`Total: ${n} departments`,
-    notYet:"Meetings not held yet:", allDone:"All departments have met 🎉",
+    notYet:"Meetings not held yet:", allDone:"All departments have met",
     todoTitle:"To-Do List", todoPh:"Write a new task...", add:"Add",
     todoEmpty:"No tasks. Add a new task above.", clearDone:"Clear completed",
     todoCount:(t,r)=>`Total: ${t} • Remaining: ${r}`,
     result:"Result", lastHearing:"Last Hearing", upcoming:"Upcoming Hearing", notAnnounced:"Not announced yet",
-    checkedAt:"Last checked", openCase:"Open case page ↗", refreshAll:"🔄 Refresh hearings", refreshing:"Refreshing…",
+    checkedAt:"Last checked", openCase:"Open case page", refreshAll:"Refresh hearings", refreshing:"Refreshing…",
     hearingsUpdated:"Hearing information has been updated.",
     removeCard:"Remove card", cardNo:(i)=>`Card ${i}`, cardsCount:(n)=>`${n} card${n === 1 ? "" : "s"}`,
     legalSub:"Tap any card to open the case page in a new tab.",
     addCard:"Add a new card", cardName:"Card name (e.g. 12/2026)", cardUrl:"Case page link",
     settings:"Settings", logout:"Log Out", myProfile:"My Profile",
     name:"Name", username:"Username", role:"Membership / Role", mobile:"Mobile number", photo:"Profile photo",
-    save:"Save", saved:"Saved ✓", back:"Dashboard", cancel:"Cancel", changePhoto:"Change photo", removePhoto:"Remove photo",
+    save:"Save", saved:"Saved", back:"Dashboard", cancel:"Cancel", changePhoto:"Change photo", removePhoto:"Remove photo",
     usernamePh:"Username for login", mobilePh:"Mobile number", namePh:"Your name",
     sysTheme:"System Theme", lightDark:"Light / Dark", light:"Light", dark:"Dark",
     accent:"Colour (Accent)", teal:"Teal", purple:"Royal Purple", blue:"Ocean Blue", orange:"Sunset Orange",
     pwChange:"Change password", curPw:"Current password", newPw:"New password", pwBtn:"Change password",
-    pwOk:"Password changed ✓", pwBad:"Current password did not match",
+    pwOk:"Password changed", pwBad:"Current password did not match",
     login:"Log in", password:"Password", usernameOpt:"Username (optional)",
     setupTitle:"Set your password", setupSub:"Set your own password for first use", setupBtn:"Set password",
     loginSub:"Log in to continue", pwAgain:"Repeat password",
     badPw:"Wrong password", badUser:"Wrong username", pwMismatch:"Passwords do not match", weakPw:"Password must be at least 4 characters",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"Poster — PNG",
-    markDone:"✓ Mark Done", markPending:"↩ Back to Pending", dateNotes:"Date / Note", saveBtn:"Save", notesPh:"Write a note...",
-    prev:"‹ Prev", next:"Next ›", searchPh:"Search by department name...",
+    markDone:"Mark Done", markPending:"Back to Pending", dateNotes:"Date / Note", saveBtn:"Save", notesPh:"Write a note...",
+    prev:"Prev", next:"Next", searchPh:"Search by department name...",
     fAll:"All", fDone:"Done", fPending:"Pending",
     statTotal:"Total departments", statDone:"Meetings held (Done)", statPending:"Meetings not held (Pending)",
     secPending:(n)=>`Meetings not held — Pending (${n})`, secDone:(n)=>`Meetings held — Done (${n})`,
@@ -400,8 +235,29 @@ function applyMeeting(deptId, done, date, notes) {
 }
 
 /* ================= auth views ================= */
-const SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>`;
-const MOON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 14.2A8.8 8.8 0 0 1 9.8 3.4a.6.6 0 0 0-.8-.8 10.4 10.4 0 1 0 12.4 12.4.6.6 0 0 0-.8-.8z"/></svg>`;
+const SUN = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>`;
+const MOON = `<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 14.2A8.8 8.8 0 0 1 9.8 3.4a.6.6 0 0 0-.8-.8 10.4 10.4 0 1 0 12.4 12.4.6.6 0 0 0-.8-.8z"/></svg>`;
+/* Inline SVG icons — one consistent stroke style (24 viewBox, stroke=currentColor,
+   stroke-width 1.8, round caps/joins; Lucide/Feather-style paths). Sized via .ic (em-based). */
+const ic = (inner) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ICON = {
+  check: ic('<path d="M4 12.5l5 5L20 6.5"/>'),
+  checkCircle: ic('<circle cx="12" cy="12" r="9"/><path d="M8.3 12.5l2.5 2.5 4.9-5.5"/>'),
+  alert: ic('<path d="M12 5.5V13"/><circle cx="12" cy="17.2" r="1.15" fill="currentColor" stroke="none"/>'),
+  hourglass: ic('<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"/><path d="M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4A2 2 0 0 0 17 6.2V2"/>'),
+  scales: ic('<path d="m16 16 3-8 3 8c-.9.65-1.9 1-3 1s-2.1-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.9.65-1.9 1-3 1s-2.1-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>'),
+  calendar: ic('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+  download: ic('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
+  refresh: ic('<path d="M3 12a9 9 0 0 1 9-9 9.7 9.7 0 0 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.7 9.7 0 0 1-6.7-2.7L3 16"/><path d="M8 16H3v5"/>'),
+  back: ic('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),
+  extLink: ic('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
+  trash: ic('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/>'),
+  clipboard: ic('<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>'),
+  fileText: ic('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/>'),
+  undo: ic('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>'),
+  chevL: ic('<path d="m15 18-6-6 6-6"/>'),
+  chevR: ic('<path d="m9 18 6-6-6-6"/>'),
+};
 function themeBtn() {
   return `<button class="iconbtn" id="themeBtn" aria-label="Light/Dark" title="Light/Dark">${state.theme === "dark" ? SUN : MOON}</button>`;
 }
@@ -478,7 +334,7 @@ function shell(content) {
     state.view = a === "profile" ? "profile" : "settings"; render();
   });
 }
-const backChip = () => `<button class="chip" data-back>← ${t().back}</button>`;
+const backChip = () => `<button class="chip" data-back>${ICON.back} ${t().back}</button>`;
 
 /* ================= dashboard ================= */
 function dashboardView() {
@@ -498,7 +354,7 @@ function dashboardView() {
     <div class="todo-item ${x.done ? 'done' : ''}">
       <input type="checkbox" data-todo-toggle="${x.id}" ${x.done ? 'checked' : ''} style="width:18px;height:18px;flex:none">
       <span>${esc(x.text)}</span>
-      <button class="del" data-todo-del="${x.id}" title="Delete">🗑</button>
+      <button class="del" data-todo-del="${x.id}" title="Delete">${ICON.trash}</button>
     </div>`).join("");
   return `
   <div class="dash-head"><h1>${L.dashTitle}</h1></div>
@@ -508,13 +364,13 @@ function dashboardView() {
         <h3>${num(1)}. ${L.meeting}</h3>
         <div style="margin-top:9px"><span class="badge month">${MONTHS[state.lang][state.month]} ${num(state.year)}</span></div>
         <div class="row" style="margin-top:11px;gap:6px">
-          <span class="badge ok">✓ ${L.done}: ${num(done)}টি</span>
-          <span class="badge pend">⏳ ${L.pending}: ${num(total - done)}টি</span>
+          <span class="badge ok">${ICON.check} ${L.done}: ${num(done)}টি</span>
+          <span class="badge pend">${ICON.hourglass} ${L.pending}: ${num(total - done)}টি</span>
           <span class="badge neutral">${L.totalDepts(total)}</span>
         </div>
         <div style="margin-top:13px">
           ${pendingNames.length ? `<div class="small" style="color:var(--danger);font-weight:700">${L.notYet}</div>
-          <div class="small muted clamp3" style="margin-top:3px;line-height:1.55">${pendingNames.map(esc).join(" • ")}</div>` : `<div class="small" style="color:var(--ok);font-weight:600">${L.allDone}</div>`}
+          <div class="small muted clamp3" style="margin-top:3px;line-height:1.55">${pendingNames.map(esc).join(" • ")}</div>` : `<div class="small" style="color:var(--ok);font-weight:600">${ICON.checkCircle} ${L.allDone}</div>`}
         </div>
         <div class="row" style="margin-top:auto;padding-top:16px;gap:10px">
           <div class="progress"><div style="width:${pct}%"></div></div>
@@ -523,14 +379,14 @@ function dashboardView() {
       </div>
       <div class="modcard" data-goto="legal">
         <div class="row" style="gap:11px">
-          <div style="width:52px;height:52px;border-radius:50%;background:#f7efdb;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">⚖️</div>
+          <div style="width:52px;height:52px;border-radius:50%;background:#f7efdb;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">${ICON.scales}</div>
           <h3>${num(2)}. ${L.legal}</h3>
         </div>
         ${legalLines}
       </div>
     </div></div>
     <aside class="todo"><div class="card">
-      <div class="row" style="justify-content:space-between"><b style="font-size:16px">📝 ${L.todoTitle}</b><span class="badge month">${L.todoCount(state.todos.length, remaining)}</span></div>
+      <div class="row" style="justify-content:space-between"><b style="font-size:16px">${ICON.clipboard} ${L.todoTitle}</b><span class="badge month">${L.todoCount(state.todos.length, remaining)}</span></div>
       <div class="row" style="margin-top:13px">
         <input id="todo-input" placeholder="${L.todoPh}" style="flex:1;min-width:120px">
         <button class="btn" id="todo-add">${L.add}</button>
@@ -587,11 +443,11 @@ function mCard(d) {
   const m = meetingOf(d.id), done = !!m?.done;
   const editing = state.editId === d.id;
   return `<div class="mcard ${done ? 'done' : 'pend'}">
-    <div class="nm"><span class="sticon ${done ? 'd' : 'p'}">${done ? "✓" : "!"}</span><span>${esc(d.name)}</span></div>
-    ${done ? `<div class="small muted" style="margin-top:8px">📅 ${fmtDate(m.date)}${m.notes ? `<div style="margin-top:3px">📝 ${esc(m.notes)}</div>` : ""}</div>` : ""}
+    <div class="nm"><span class="sticon ${done ? 'd' : 'p'}">${done ? ICON.check : ICON.alert}</span><span>${esc(d.name)}</span></div>
+    ${done ? `<div class="small muted" style="margin-top:8px">${ICON.calendar} ${fmtDate(m.date)}${m.notes ? `<div style="margin-top:3px">${ICON.fileText} ${esc(m.notes)}</div>` : ""}</div>` : ""}
     <div class="mbtns">
-      ${done ? `<button class="undobtn" data-pending="${d.id}">${L.markPending}</button>`
-             : `<button class="donebtn" data-done="${d.id}">${L.markDone}</button>`}
+      ${done ? `<button class="undobtn" data-pending="${d.id}">${ICON.undo} ${L.markPending}</button>`
+             : `<button class="donebtn" data-done="${d.id}">${ICON.check} ${L.markDone}</button>`}
       <button class="notesbtn" data-edit="${d.id}">${L.dateNotes}</button>
     </div>
     ${editing ? `<div class="editor">
@@ -630,13 +486,13 @@ function meetingView() {
   </div>
   <div class="toolbar">
     <div class="toolgroup">
-      <button class="btn ghost sm" id="prev-m">${L.prev}</button>
+      <button class="btn ghost sm" id="prev-m">${ICON.chevL} ${L.prev}</button>
       <select id="sel-month">${MONTHS[state.lang].map((mn, i) => `<option value="${i}" ${state.month===i?'selected':''}>${mn}</option>`).join("")}</select>
       <select id="sel-year">${years.map(y => `<option value="${y}" ${state.year===y?'selected':''}>${num(y)}</option>`).join("")}</select>
-      <button class="btn ghost sm" id="next-m">${L.next}</button>
+      <button class="btn ghost sm" id="next-m">${L.next} ${ICON.chevR}</button>
     </div>
     <div class="hspace" style="flex:1"></div>
-    <details class="exportmenu"><summary class="btn">⬇ ${L.export}</summary>
+    <details class="exportmenu"><summary class="btn">${ICON.download} ${L.export}</summary>
       <div class="dropdown">
         <button data-exp="xls">${L.excel}</button><button data-exp="csv">${L.csv}</button>
         <button data-exp="png">${L.png}</button><button data-exp="jpg">${L.jpg}</button>
@@ -645,17 +501,17 @@ function meetingView() {
   </div>
   <div class="stats">
     <div class="statcard"><div class="n">${num(total)}</div><div class="l">${L.statTotal}</div></div>
-    <div class="statcard"><div class="n" style="color:var(--ok)">${num(done)}</div><div class="l">✓ ${L.statDone}</div></div>
-    <div class="statcard"><div class="n" style="color:var(--danger)">${num(pend)}</div><div class="l">⏳ ${L.statPending}</div></div>
+    <div class="statcard"><div class="n" style="color:var(--ok)">${num(done)}</div><div class="l">${ICON.check} ${L.statDone}</div></div>
+    <div class="statcard"><div class="n" style="color:var(--danger)">${num(pend)}</div><div class="l">${ICON.hourglass} ${L.statPending}</div></div>
   </div>
   <div class="progress" style="margin-top:14px;flex:none"><div style="width:${pct}%"></div></div>
   <div class="searchrow">
     <input id="m-search" placeholder="${L.searchPh}" value="${esc(state.search)}">
     ${pill("all", L.fAll)}${pill("done", L.fDone)}${pill("pending", L.fPending)}
   </div>
-  ${showPend ? `<div class="secttl pend">⏳ ${L.secPending(pendList.length)}</div>
+  ${showPend ? `<div class="secttl pend">${ICON.hourglass} ${L.secPending(pendList.length)}</div>
   ${pendList.length ? `<div class="grid g-dept">${pendList.map(mCard).join("")}</div>` : `<p class="muted small">${L.noMatch}</p>`}` : ""}
-  ${showDone ? `<div class="secttl done">✅ ${L.secDone(doneList.length)}</div>
+  ${showDone ? `<div class="secttl done">${ICON.checkCircle} ${L.secDone(doneList.length)}</div>
   ${doneList.length ? `<div class="grid g-dept">${doneList.map(mCard).join("")}</div>` : `<p class="muted small">${L.noMatch}</p>`}` : ""}
   <div class="card mt" style="margin-top:26px"><h3 style="margin:0 0 14px;font-size:19px">${L.summary(state.year)}</h3><div class="months">${tiles}</div></div>`;
 }
@@ -707,23 +563,23 @@ function legalView() {
   const cards = state.legal.map((c, i) => `<div class="card">
     <div class="row" style="justify-content:space-between">
       <span class="casepill">${L.cardNo(i + 1)}</span>
-      <span style="font-size:24px">⚖️</span>
+      <span style="font-size:24px">${ICON.scales}</span>
     </div>
     <div class="casename">${esc(c.name)}</div>
     <div class="small" style="margin-top:6px">${L.lastHearing}: <b>${fmtDate(c.last_hearing)}</b></div>
     <div class="small" style="margin-top:5px">${L.result} - ${esc(c.last_result || "")}</div>
     <div class="small" style="margin-top:5px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b></div>
     ${c.checked_at ? `<div class="small muted" style="margin-top:5px">${L.checkedAt}: ${fmtChecked(c.checked_at)}</div>` : ""}
-    <a href="${esc(c.url)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="btn opencase">${L.openCase}</button></a>
+    <a href="${esc(c.url)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="btn opencase">${L.openCase} ${ICON.extLink}</button></a>
     <button class="btn removecard" data-legal-del="${c.id}">${L.removeCard}</button>
   </div>`).join("");
   return `
   <div class="pagehead">
     ${backChip()}
-    <h2>⚖️ ${L.legal}</h2>
+    <h2>${ICON.scales} ${L.legal}</h2>
     <span class="badge month" style="font-size:13px;padding:5px 13px">${L.cardsCount(state.legal.length)}</span>
     <div style="flex:1"></div>
-    <button class="btn ghost" id="legal-refresh-all">${L.refreshAll}</button>
+    <button class="btn ghost" id="legal-refresh-all">${ICON.refresh} ${L.refreshAll}</button>
   </div>
   <p class="muted" style="margin:12px 0 0">${L.legalSub}</p>
   ${state._legalUpdated ? `<p class="okmsg" style="margin:8px 0 0">${L.hearingsUpdated}</p>` : ""}
@@ -780,7 +636,7 @@ function deptView() {
            <button class="btn ghost sm" data-rename-cancel>${L.cancel}</button>`
         : `<span>${esc(d.name)}</span>
            <button class="btn ghost sm" data-rename="${d.id}">${L.rename}</button>
-           <button class="del" data-dept-del="${d.id}" title="Delete">🗑</button>`}
+           <button class="del" data-dept-del="${d.id}" title="Delete">${ICON.trash}</button>`}
     </div>`).join("");
   return `
   <div class="pagehead">${backChip()}<h2>${L.depts}</h2></div>
@@ -880,7 +736,7 @@ function bindProfile() {
     if (res && res.ok) {
       if (state.profile) Object.assign(state.profile, vals);
       render();
-      $("#pf-msg").textContent = t().saved;
+      $("#pf-msg").innerHTML = ICON.check + " " + t().saved;
     } else toast(t().saveFail);
   };
 }
@@ -896,8 +752,8 @@ function settingsView() {
     <h3 class="mt">${L.sysTheme}</h3>
     <label>${L.lightDark}</label>
     <div class="row">
-      <button class="btn ${state.theme==='light'?'':'ghost'}" data-theme-set="light">☀️ ${L.light}</button>
-      <button class="btn ${state.theme==='dark'?'':'ghost'}" data-theme-set="dark">🌙 ${L.dark}</button>
+      <button class="btn ${state.theme==='light'?'':'ghost'}" data-theme-set="light">${SUN} ${L.light}</button>
+      <button class="btn ${state.theme==='dark'?'':'ghost'}" data-theme-set="dark">${MOON} ${L.dark}</button>
     </div>
     <label>${L.accent}</label>
     <div class="row" style="gap:14px">${sw("teal", L.teal, "#0f766e")}${sw("purple", L.purple, "#6d28c9")}${sw("blue", L.blue, "#0369a1")}${sw("orange", L.orange, "#c2410c")}</div>
@@ -917,7 +773,7 @@ function bindSettings() {
     if (res && res.ok) {
       if (state.profile) state.profile.name = v;
       render();
-      $("#st-msg").textContent = t().saved;
+      $("#st-msg").innerHTML = ICON.check + " " + t().saved;
     } else toast(t().saveFail);
   };
   document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { state.theme = b.dataset.themeSet; document.documentElement.dataset.theme = state.theme; localStorage.setItem("odw-theme", state.theme); render(); });
@@ -928,7 +784,7 @@ function bindSettings() {
   });
   $("#st-pw-btn").onclick = async () => {
     const r = await post("/api/auth/change-password", { current: $("#st-cur").value, next: $("#st-new").value });
-    if (r.ok) { $("#st-pw-ok").textContent = t().pwOk; $("#st-pw-err").textContent = ""; }
+    if (r.ok) { $("#st-pw-ok").innerHTML = ICON.check + " " + t().pwOk; $("#st-pw-err").textContent = ""; }
     else { $("#st-pw-err").textContent = t().pwBad; $("#st-pw-ok").textContent = ""; }
   };
   $("[data-goto-depts]").onclick = () => { state.view = "departments"; render(); };
