@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-color="indigo">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,15 +19,15 @@ const state = {
   token: localStorage.getItem("odw-token") || "",
   lang: localStorage.getItem("odw-lang") || "en",
   theme: localStorage.getItem("odw-theme") || "light",
-  color: localStorage.getItem("odw-color-theme") || "teal",
+  color: localStorage.getItem("odw-color-theme") || "indigo",
   view: "dashboard",
   profile: null,
   departments: [], meetings: [], yearMeetings: [], yearCache: {}, todos: [], legal: [],
   year: new Date().getFullYear(), month: new Date().getMonth(),
-  menuOpen: false, search: "", filter: "all", editId: null, renameId: null,
+  menuOpen: false, drawerOpen: false, search: "", filter: "all", editId: null, renameId: null,
 };
 document.documentElement.dataset.theme = state.theme;
-if (state.color === "teal") document.documentElement.removeAttribute("data-color"); else document.documentElement.dataset.color = state.color;
+document.documentElement.dataset.color = state.color;
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const num = (n) => state.lang === "bn" ? String(n).replace(/\d/g, d => BN_DIGITS[d]) : String(n);
@@ -54,7 +54,7 @@ const T = {
     save:"সেভ করুন", saved:"সেভ হয়েছে", back:"ড্যাশবোর্ড", cancel:"বাতিল", changePhoto:"ছবি বদলান", removePhoto:"ছবি সরান",
     usernamePh:"লগইনের জন্য ইউজারনেম", mobilePh:"মোবাইল নাম্বার", namePh:"আপনার নাম",
     sysTheme:"System Theme", lightDark:"লাইট / ডার্ক", light:"লাইট", dark:"ডার্ক",
-    accent:"রঙ (Accent)", teal:"Teal", purple:"Royal Purple", blue:"Ocean Blue", orange:"Sunset Orange",
+    accent:"রঙ (Accent)", indigo:"Indigo", teal:"Teal", purple:"Royal Purple", blue:"Ocean Blue", orange:"Sunset Orange", emerald:"Emerald",
     pwChange:"Password বদলান", curPw:"বর্তমান Password", newPw:"নতুন Password", pwBtn:"Password বদলান",
     pwOk:"Password বদলে গেছে", pwBad:"বর্তমান Password মেলেনি",
     login:"লগ ইন", password:"Password", usernameOpt:"ইউজারনেম (ঐচ্ছিক)",
@@ -90,7 +90,7 @@ const T = {
     save:"Save", saved:"Saved", back:"Dashboard", cancel:"Cancel", changePhoto:"Change photo", removePhoto:"Remove photo",
     usernamePh:"Username for login", mobilePh:"Mobile number", namePh:"Your name",
     sysTheme:"System Theme", lightDark:"Light / Dark", light:"Light", dark:"Dark",
-    accent:"Colour (Accent)", teal:"Teal", purple:"Royal Purple", blue:"Ocean Blue", orange:"Sunset Orange",
+    accent:"Colour (Accent)", indigo:"Indigo", teal:"Teal", purple:"Royal Purple", blue:"Ocean Blue", orange:"Sunset Orange", emerald:"Emerald",
     pwChange:"Change password", curPw:"Current password", newPw:"New password", pwBtn:"Change password",
     pwOk:"Password changed", pwBad:"Current password did not match",
     login:"Log in", password:"Password", usernameOpt:"Username (optional)",
@@ -257,6 +257,12 @@ const ICON = {
   undo: ic('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>'),
   chevL: ic('<path d="m15 18-6-6 6-6"/>'),
   chevR: ic('<path d="m9 18 6-6-6-6"/>'),
+  chevD: ic('<path d="m6 9 6 6 6-6"/>'),
+  grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'),
+  menu: ic('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  user: ic('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+  gear: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+  logout: ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'),
 };
 function themeBtn() {
   return `<button class="iconbtn" id="themeBtn" aria-label="Light/Dark" title="Light/Dark">${state.theme === "dark" ? SUN : MOON}</button>`;
@@ -270,8 +276,9 @@ function bindChrome() {
 }
 function loginView(passwordSet) {
   const L = t();
+  document.body.classList.remove("drawer-open");
   $("#app").innerHTML = `<div class="loginwrap"><div class="card logincard">
-    <div class="row" style="justify-content:space-between"><div class="logo-mark">অ</div><div class="row" style="gap:8px">${langSwitch()}${themeBtn()}</div></div>
+    <div class="login-logo"><div class="logo-mark">অ</div></div>
     <h1>${passwordSet ? L.login : L.setupTitle}</h1>
     <p class="muted small" style="text-align:center;margin:0">${passwordSet ? L.loginSub : L.setupSub}</p>
     ${passwordSet ? `<div class="field"><input id="li-user" placeholder="${L.usernameOpt}" autocomplete="username"></div>` : ""}
@@ -279,6 +286,7 @@ function loginView(passwordSet) {
     ${passwordSet ? "" : `<div class="field"><input id="li-pw2" type="password" placeholder="${L.pwAgain}"></div>`}
     <div class="err" id="li-err"></div>
     <button class="btn submit" id="li-btn">${passwordSet ? L.login : L.setupBtn}</button>
+    <div class="login-switches">${langSwitch()}${themeBtn()}</div>
   </div></div>`;
   bindChrome();
   const submit = async () => {
@@ -300,36 +308,69 @@ function loginView(passwordSet) {
   $("#li-pw").onkeydown = (e) => { if (e.key === "Enter") submit(); };
 }
 
-/* ================= app shell ================= */
-function shell(content) {
+/* ================= app shell =================
+   Desktop: 240px left sidebar (brand, icon nav, profile chip at the bottom
+   whose menu opens upward) + main column with a slim top bar (page title,
+   BEN/Eng switch). Mobile: fixed top bar with hamburger; the sidebar turns
+   into a slide-in drawer over a dimmed scrim. */
+function shell(content, animate) {
   const L = t(), p = state.profile || {};
   const initial = esc((p.name || "S").trim().charAt(0).toUpperCase() || "S");
   const avatar = p.photo ? `<img src="${p.photo}" alt="">` : initial;
-  const tab = (v, label) => `<button data-view="${v}" class="${state.view===v?'on':''}">${label}</button>`;
+  const brandTitle = state.lang === 'bn' ? "অফিস ড্যাশবোর্ড" : "Office Dashboard";
+  const titles = { dashboard: L.dash, meeting: L.meeting, legal: L.legal, departments: L.depts, profile: L.myProfile, settings: L.settings };
+  const navItem = (v, icon, label) => `<button data-view="${v}" class="${state.view===v?'on':''}">${icon}<span>${label}</span></button>`;
+  const menu = (cls) => state.menuOpen ? `<div class="dropdown ${cls}">
+      <button data-act="profile">${ICON.user}<span>${L.myProfile}</span></button>
+      <button data-act="settings">${ICON.gear}<span>${L.settings}</span></button>
+      <button data-act="logout">${ICON.logout}<span>${L.logout}</span></button>
+    </div>` : "";
   $("#app").innerHTML = `
-  <header>
-    <div class="hrow">
-      <div class="logo-mark">অ</div>
-      <div><div class="htitle">${state.lang==='bn' ? "অফিস ড্যাশবোর্ড" : "Office Dashboard"}</div><div class="hsub">Office Daily Work Dashboard</div></div>
-      <div class="hspace"></div>
-      ${langSwitch()}
-      <div class="menuwrap">
-        <button class="avatar" id="avatarBtn">${avatar}</button>
-        ${state.menuOpen ? `<div class="dropdown">
-          <button data-act="profile">${L.myProfile}</button>
-          <button data-act="settings">${L.settings}</button>
-          <button data-act="logout">${L.logout}</button>
-        </div>` : ""}
+  <div class="app">
+    <div class="scrim" id="scrim"></div>
+    <aside class="sidebar">
+      <div class="sb-brand">
+        <div class="logo-mark">অ</div>
+        <div><div class="htitle">${brandTitle}</div><div class="hsub">Office Daily Work Dashboard</div></div>
       </div>
+      <nav class="sb-nav">${navItem("dashboard", ICON.grid, L.dash)}${navItem("meeting", ICON.calendar, L.meeting)}${navItem("legal", ICON.scales, L.legal)}</nav>
+      <div class="sb-foot">
+        <button class="profile-chip" data-profile-btn>
+          <span class="avatar sm">${avatar}</span>
+          <span class="pc-name">${esc(p.name || p.username || "")}</span>
+          ${ICON.chevD}
+        </button>
+        ${menu("up")}
+      </div>
+    </aside>
+    <div class="mainwrap">
+      <div class="mobilebar">
+        <button class="iconbtn" id="burger" aria-label="Menu">${ICON.menu}</button>
+        <div class="logo-mark sm">অ</div>
+        <div class="htitle">${brandTitle}</div>
+        <div class="hspace"></div>
+        ${langSwitch()}
+        <div class="menuwrap">
+          <button class="avatar sm" data-profile-btn>${avatar}</button>
+          ${menu("")}
+        </div>
+      </div>
+      <div class="topbar">
+        <h1 class="pagetitle">${titles[state.view] || L.dash}</h1>
+        <div class="hspace"></div>
+        <div class="topbar-lang">${langSwitch()}</div>
+      </div>
+      <main class="${animate ? "view-in" : ""}">${content}</main>
     </div>
-    <nav>${tab("dashboard", L.dash)}${tab("meeting", L.meeting)}${tab("legal", L.legal)}</nav>
-  </header>
-  <main>${content}</main>`;
+  </div>`;
+  document.body.classList.toggle("drawer-open", !!state.drawerOpen);
   bindChrome();
-  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { state.view = b.dataset.view; state.menuOpen = false; render(); });
-  $("#avatarBtn").onclick = (e) => { e.stopPropagation(); state.menuOpen = !state.menuOpen; render(); };
+  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { state.view = b.dataset.view; state.menuOpen = false; state.drawerOpen = false; render(); });
+  document.querySelectorAll("[data-profile-btn]").forEach(b => b.onclick = (e) => { e.stopPropagation(); state.menuOpen = !state.menuOpen; render(); });
+  const burger = $("#burger"); if (burger) burger.onclick = () => { state.drawerOpen = true; document.body.classList.add("drawer-open"); };
+  const scrim = $("#scrim"); if (scrim) scrim.onclick = () => { state.drawerOpen = false; document.body.classList.remove("drawer-open"); };
   document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
-    const a = b.dataset.act; state.menuOpen = false;
+    const a = b.dataset.act; state.menuOpen = false; state.drawerOpen = false;
     if (a === "logout") { await post("/api/auth/logout"); state.token = ""; localStorage.removeItem("odw-token"); render(); return; }
     state.view = a === "profile" ? "profile" : "settings"; render();
   });
@@ -351,7 +392,7 @@ function dashboardView() {
       <div class="small muted" style="margin-top:2px">${L.result} - ${esc(c.last_result || "")}</div>
     </div>`).join("");
   const todos = state.todos.map(x => `
-    <div class="todo-item ${x.done ? 'done' : ''}">
+    <div class="todo-item ${x.done ? 'done' : ''}${state._justAdded === x.id ? ' item-in' : ''}${x.done && state._justToggled === x.id ? ' just-toggled' : ''}">
       <input type="checkbox" data-todo-toggle="${x.id}" ${x.done ? 'checked' : ''} style="width:18px;height:18px;flex:none">
       <span>${esc(x.text)}</span>
       <button class="del" data-todo-del="${x.id}" title="Delete">${ICON.trash}</button>
@@ -373,8 +414,8 @@ function dashboardView() {
           <div class="small muted clamp3" style="margin-top:3px;line-height:1.55">${pendingNames.map(esc).join(" • ")}</div>` : `<div class="small" style="color:var(--ok);font-weight:600">${ICON.checkCircle} ${L.allDone}</div>`}
         </div>
         <div class="row" style="margin-top:auto;padding-top:16px;gap:10px">
-          <div class="progress"><div style="width:${pct}%"></div></div>
-          <b style="font-size:16px">${num(pct)}%</b>
+          <div class="progress"><div data-prog="${pct}" data-prog-key="dash" style="width:${pct}%"></div></div>
+          <b style="font-size:16px" data-count="${pct}" data-count-key="dashPct" data-suffix="%">${num(pct)}%</b>
         </div>
       </div>
       <div class="modcard" data-goto="legal">
@@ -401,6 +442,7 @@ function bindDashboard() {
   const add = async () => {
     const inp = $("#todo-input"), v = inp.value.trim(); if (!v) return;
     const tid = tmpId(), item = { id: tid, text: v, done: 0 };
+    state._justAdded = tid;
     const r = await optimistic("todo-add:" + tid,
       () => { state.todos.push(item); },
       () => post("/api/todos", { text: v }),
@@ -414,6 +456,7 @@ function bindDashboard() {
     const id = Number(c.dataset.todoToggle), item = state.todos.find(x => x.id === id);
     if (!item) return;
     const prev = item.done, next = c.checked ? 1 : 0;
+    state._justToggled = id;
     optimistic("todo:" + id,
       () => { item.done = next; },
       () => post("/api/todos/toggle", { id, done: !!next }),
@@ -442,8 +485,9 @@ function mCard(d) {
   const L = t();
   const m = meetingOf(d.id), done = !!m?.done;
   const editing = state.editId === d.id;
-  return `<div class="mcard ${done ? 'done' : 'pend'}">
-    <div class="nm"><span class="sticon ${done ? 'd' : 'p'}">${done ? ICON.check : ICON.alert}</span><span>${esc(d.name)}</span></div>
+  const justDone = done && state._justDone === d.id;
+  return `<div class="mcard ${done ? 'done' : 'pend'}${justDone ? ' just-done' : ''}" data-card="${d.id}">
+    <div class="nm"><span class="sticon ${done ? 'd' : 'p'}${justDone ? ' pop' : ''}">${done ? ICON.check : ICON.alert}</span><span>${esc(d.name)}</span></div>
     ${done ? `<div class="small muted" style="margin-top:8px">${ICON.calendar} ${fmtDate(m.date)}${m.notes ? `<div style="margin-top:3px">${ICON.fileText} ${esc(m.notes)}</div>` : ""}</div>` : ""}
     <div class="mbtns">
       ${done ? `<button class="undobtn" data-pending="${d.id}">${ICON.undo} ${L.markPending}</button>`
@@ -474,7 +518,7 @@ function meetingView() {
     return `<button class="month-tile ${state.month === i ? 'on' : ''}" data-month="${i}">
       <div style="font-weight:700">${mn}</div>
       <div class="small muted" style="margin-top:2px">${L.done}: ${num(dn)}/${num(total)}</div>
-      <div class="progress" style="margin-top:9px"><div style="width:${pc}%"></div></div>
+      <div class="progress" style="margin-top:9px"><div data-prog="${pc}" data-prog-key="tile-${i}" style="width:${pc}%"></div></div>
     </button>`;
   }).join("");
   const pill = (f, label) => `<button class="pill ${state.filter===f?'on':''}" data-filter="${f}">${label}</button>`;
@@ -500,11 +544,11 @@ function meetingView() {
       </div></details>
   </div>
   <div class="stats">
-    <div class="statcard"><div class="n">${num(total)}</div><div class="l">${L.statTotal}</div></div>
-    <div class="statcard"><div class="n" style="color:var(--ok)">${num(done)}</div><div class="l">${ICON.check} ${L.statDone}</div></div>
-    <div class="statcard"><div class="n" style="color:var(--danger)">${num(pend)}</div><div class="l">${ICON.hourglass} ${L.statPending}</div></div>
+    <div class="statcard"><div class="n" data-count="${total}" data-count-key="statTotal">${num(total)}</div><div class="l">${L.statTotal}</div></div>
+    <div class="statcard"><div class="n" style="color:var(--ok)" data-count="${done}" data-count-key="statDone">${num(done)}</div><div class="l">${ICON.check} ${L.statDone}</div></div>
+    <div class="statcard"><div class="n" style="color:var(--danger)" data-count="${pend}" data-count-key="statPend">${num(pend)}</div><div class="l">${ICON.hourglass} ${L.statPending}</div></div>
   </div>
-  <div class="progress" style="margin-top:14px;flex:none"><div style="width:${pct}%"></div></div>
+  <div class="progress" style="margin-top:14px;flex:none"><div data-prog="${pct}" data-prog-key="meet" style="width:${pct}%"></div></div>
   <div class="searchrow">
     <input id="m-search" placeholder="${L.searchPh}" value="${esc(state.search)}">
     ${pill("all", L.fAll)}${pill("done", L.fDone)}${pill("pending", L.fPending)}
@@ -532,10 +576,13 @@ function bindMeeting() {
   document.querySelectorAll("[data-month]").forEach(b => b.onclick = () => { goMonth(Number(b.dataset.month), state.year); });
   document.querySelectorAll("[data-done]").forEach(b => b.onclick = () => {
     const id = Number(b.dataset.done), snap = snapshotMeeting(id), date = todayISO();
+    const cardEl = b.closest(".mcard"), r1 = cardEl ? cardEl.getBoundingClientRect() : null;
+    state._justDone = id;
     optimistic("meeting:" + id,
       () => applyMeeting(id, true, date, ""),
       () => post("/api/meetings/set", { deptId: id, year: state.year, month: state.month + 1, done: true, date, notes: "" }),
       () => restoreMeeting(id, snap));
+    flipCard(id, r1); // visual only — state already updated above
   });
   document.querySelectorAll("[data-pending]").forEach(b => b.onclick = () => {
     const id = Number(b.dataset.pending), snap = snapshotMeeting(id);
@@ -549,6 +596,7 @@ function bindMeeting() {
   document.querySelectorAll("[data-edit-save]").forEach(b => b.onclick = () => {
     const id = Number(b.dataset.editSave), snap = snapshotMeeting(id);
     const date = $("#ed-date").value || todayISO(), notes = $("#ed-notes").value;
+    state._justDone = id;
     optimistic("meeting:" + id,
       () => { state.editId = null; applyMeeting(id, true, date, notes); },
       () => post("/api/meetings/set", { deptId: id, year: state.year, month: state.month + 1, done: true, date, notes }),
@@ -756,7 +804,7 @@ function settingsView() {
       <button class="btn ${state.theme==='dark'?'':'ghost'}" data-theme-set="dark">${MOON} ${L.dark}</button>
     </div>
     <label>${L.accent}</label>
-    <div class="row" style="gap:14px">${sw("teal", L.teal, "#0f766e")}${sw("purple", L.purple, "#6d28c9")}${sw("blue", L.blue, "#0369a1")}${sw("orange", L.orange, "#c2410c")}</div>
+    <div class="row" style="gap:14px">${sw("indigo", L.indigo, "#4f46e5")}${sw("teal", L.teal, "#0f766e")}${sw("blue", L.blue, "#0369a1")}${sw("purple", L.purple, "#6d28c9")}${sw("emerald", L.emerald, "#059669")}${sw("orange", L.orange, "#c2410c")}</div>
     <h3 class="mt">${L.pwChange}</h3>
     <label>${L.curPw}</label><input type="password" id="st-cur">
     <label>${L.newPw}</label><input type="password" id="st-new">
@@ -776,10 +824,10 @@ function bindSettings() {
       $("#st-msg").innerHTML = ICON.check + " " + t().saved;
     } else toast(t().saveFail);
   };
-  document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { state.theme = b.dataset.themeSet; document.documentElement.dataset.theme = state.theme; localStorage.setItem("odw-theme", state.theme); render(); });
-  document.querySelectorAll("[data-color]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("button[data-theme-set]").forEach(b => b.onclick = () => { state.theme = b.dataset.themeSet; document.documentElement.dataset.theme = state.theme; localStorage.setItem("odw-theme", state.theme); render(); });
+  document.querySelectorAll("button[data-color]").forEach(b => b.onclick = () => {
     state.color = b.dataset.color;
-    if (state.color === "teal") document.documentElement.removeAttribute("data-color"); else document.documentElement.dataset.color = state.color;
+    document.documentElement.dataset.color = state.color;
     localStorage.setItem("odw-color-theme", state.color); render();
   });
   $("#st-pw-btn").onclick = async () => {
@@ -959,6 +1007,66 @@ async function drawPoster() {
 }
 
 /* ================= render / init ================= */
+let lastView = null; // for the view-switch entrance (only on actual change)
+const reducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+const progSeen = {}; // last width per progress bar, so changes can animate
+function animateProgress() {
+  document.querySelectorAll("[data-prog]").forEach(el => {
+    const key = el.getAttribute("data-prog-key"), val = parseFloat(el.getAttribute("data-prog"));
+    const prev = progSeen[key];
+    progSeen[key] = val;
+    if (prev === undefined || prev === val || isNaN(val)) return;
+    el.style.width = prev + "%";
+    void el.offsetWidth; // reflow so the CSS width transition picks it up
+    el.style.width = val + "%";
+  });
+}
+const countSeen = {}; // last value per counter, so changes can count up/down
+function animateCounts() {
+  document.querySelectorAll("[data-count]").forEach(el => {
+    const key = el.getAttribute("data-count-key"), target = parseFloat(el.getAttribute("data-count"));
+    const suffix = el.getAttribute("data-suffix") || "";
+    const prev = countSeen[key];
+    countSeen[key] = target;
+    if (reducedMotion()) return; // final value is already in the HTML
+    if (isNaN(target) || prev === target) return;
+    const from = prev === undefined ? 0 : prev;
+    if (from === target) return;
+    const dur = 700, t0 = performance.now();
+    el.textContent = num(Math.round(from)) + suffix;
+    const step = (now) => {
+      if (!el.isConnected) return;
+      const p = Math.min((now - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = num(Math.round(from + (target - from) * e)) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function staggerCards() {
+  if (reducedMotion()) return;
+  const cards = document.querySelectorAll("main .modcard, main .mcard, main .g-legal .card, main .month-tile, main .statcard");
+  cards.forEach((el, i) => { el.classList.add("card-in"); el.style.animationDelay = Math.min(i * 45, 315) + "ms"; });
+}
+/* FLIP glide for a meeting card landing in the Done section. Best-effort and
+   purely visual: it runs after the optimistic render, never touches state,
+   and silently no-ops when the geometry is unavailable or off-screen. */
+function flipCard(id, r1) {
+  if (!r1 || reducedMotion()) return;
+  const el = document.querySelector(`[data-card="${id}"]`);
+  if (!el) return;
+  const r2 = el.getBoundingClientRect();
+  const dx = r1.left - r2.left, dy = r1.top - r2.top;
+  if (!dx && !dy) return;
+  if (r2.bottom < 0 || r2.top > window.innerHeight || Math.abs(dy) > window.innerHeight) return;
+  el.style.transition = "none";
+  el.style.transform = `translate(${dx}px, ${dy}px)`;
+  requestAnimationFrame(() => {
+    el.style.transition = "transform .38s cubic-bezier(.22,.9,.28,1)";
+    el.style.transform = "";
+    setTimeout(() => { if (el.isConnected) { el.style.transition = ""; el.style.transform = ""; } }, 450);
+  });
+}
 async function render() {
   if (state.view !== "legal") state._legalUpdated = false;
   if (!state.token) {
@@ -978,7 +1086,13 @@ async function render() {
   if (!state.profile) { try { await loadAll(); } catch { return; } }
   const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings] };
   const [view, bind] = views[state.view] || views.dashboard;
-  shell(view()); bind();
+  const animate = lastView !== state.view; lastView = state.view;
+  shell(view(), animate); bind();
+  animateProgress();
+  animateCounts();
+  if (animate) staggerCards();
+  // one-shot animation flags are consumed by the render above
+  state._justDone = null; state._justAdded = null; state._justToggled = null;
 }
 render();
 </script>
