@@ -322,7 +322,7 @@ function shell(content) {
         </div>` : ""}
       </div>
     </div>
-    <nav>${tab("dashboard", L.dash)}${tab("meeting", L.meeting)}${tab("legal", L.legal)}${tab("departments", L.depts)}</nav>
+    <nav>${tab("dashboard", L.dash)}${tab("meeting", L.meeting)}${tab("legal", L.legal)}</nav>
   </header>
   <main>${content}</main>`;
   bindChrome();
@@ -639,13 +639,13 @@ function deptView() {
            <button class="del" data-dept-del="${d.id}" title="Delete">${ICON.trash}</button>`}
     </div>`).join("");
   return `
-  <div class="pagehead">${backChip()}<h2>${L.depts}</h2></div>
+  <div class="pagehead"><button class="chip" data-back>${ICON.back} ${L.settings}</button><h2>${L.depts}</h2></div>
   <div class="card mt"><h3 style="margin:0 0 6px">${L.deptMgmt}</h3><div>${rows}</div>
     <div class="row mt"><input id="dept-new" placeholder="${L.newDeptPh}" style="flex:1;min-width:160px"><button class="btn" id="dept-add">${L.addDeptBtn}</button></div>
   </div>`;
 }
 function bindDepts() {
-  $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
+  $("[data-back]").onclick = () => { state.view = "settings"; render(); };
   $("#dept-add").onclick = async () => {
     const v = $("#dept-new").value.trim(); if (!v) return;
     const tid = tmpId(), item = { id: tid, name: v, sort: Number.MAX_SAFE_INTEGER };
