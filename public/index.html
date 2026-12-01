@@ -37,7 +37,7 @@ const MONTHS = {
 };
 const T = {
   bn: { dash:"ড্যাশবোর্ড", meeting:"Monthly Meeting", legal:"Legal", depts:"ডিপার্টমেন্ট",
-    dashTitle:"অফিসের কাজ",
+    dashTitle:"অফিসের কাজ", tzCaption:"ঢাকা, বাংলাদেশ • GMT+6",
     done:"Done", pending:"Pending", totalDepts:(n)=>`মোট: ${num(n)}টি ডিপার্টমেন্ট`,
     notYet:"এখনো মিটিং হয়নি:", allDone:"সব ডিপার্টমেন্টের মিটিং হয়ে গেছে",
     todoTitle:"করণীয় তালিকা (To-Do List)", todoPh:"নতুন কাজ লিখুন...", add:"যোগ করুন",
@@ -73,7 +73,7 @@ const T = {
     confirmDelete:"মুছে ফেলতে চান তো?", legalEmpty:"কোনো কার্ড নেই।", saveFail:"সেভ করা যায়নি — আবার চেষ্টা করুন",
   },
   en: { dash:"Dashboard", meeting:"Monthly Meeting", legal:"Legal", depts:"Departments",
-    dashTitle:"Office Work",
+    dashTitle:"Office Work", tzCaption:"Dhaka, Bangladesh • GMT+6",
     done:"Done", pending:"Pending", totalDepts:(n)=>`Total: ${n} departments`,
     notYet:"Meetings not held yet:", allDone:"All departments have met",
     todoTitle:"To-Do List", todoPh:"Write a new task...", add:"Add",
@@ -398,7 +398,13 @@ function dashboardView() {
       <button class="del" data-todo-del="${x.id}" title="Delete">${ICON.trash}</button>
     </div>`).join("");
   return `
-  <div class="dash-head"><h1>${L.dashTitle}</h1></div>
+  <div class="dash-head">
+    <h1>${L.dashTitle}</h1>
+    <div class="dash-clock">
+      <div class="clock-row"><span id="dash-clock-time">--:--:--</span><span class="clock-ampm" id="dash-clock-ampm"></span></div>
+      <div class="clock-cap">${L.tzCaption}</div>
+    </div>
+  </div>
   <div class="dash-flex">
     <div class="dash-left"><div class="modgrid">
       <div class="modcard" data-goto="meeting">
@@ -1067,9 +1073,32 @@ function flipCard(id, r1) {
     setTimeout(() => { if (el.isConnected) { el.style.transition = ""; el.style.transform = ""; } }, 450);
   });
 }
+/* ================= dashboard clock (fixed Asia/Dhaka, GMT+6) =================
+   The timezone is pinned to Asia/Dhaka via Intl, never the device's local
+   time. One interval at a time: startClock always clears the previous
+   handle first, and syncClock stops the ticker on any non-dashboard view
+   (and when logged out), so timers never stack or leak across renders. */
+let clockTimer = null;
+const dhakaFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+function tickClock() {
+  const timeEl = document.getElementById("dash-clock-time");
+  if (!timeEl) { stopClock(); return; }
+  const parts = dhakaFmt.formatToParts(new Date());
+  const val = (ty) => { const p = parts.find(x => x.type === ty); return p ? p.value : ""; };
+  timeEl.textContent = num(`${val("hour")}:${val("minute")}:${val("second")}`);
+  const apEl = document.getElementById("dash-clock-ampm");
+  if (apEl) apEl.textContent = val("dayPeriod");
+}
+function startClock() { stopClock(); tickClock(); clockTimer = setInterval(tickClock, 1000); }
+function stopClock() { if (clockTimer !== null) { clearInterval(clockTimer); clockTimer = null; } }
+function syncClock() {
+  if (state.token && state.view === "dashboard" && document.getElementById("dash-clock-time")) startClock();
+  else stopClock();
+}
 async function render() {
   if (state.view !== "legal") state._legalUpdated = false;
   if (!state.token) {
+    stopClock();
     // Paint the login card synchronously so there is no blank-white phase
     // while /api/auth/state is in flight. The login variant doubles as the
     // fetch-failure fallback; if the server reports no password set yet,
@@ -1088,6 +1117,7 @@ async function render() {
   const [view, bind] = views[state.view] || views.dashboard;
   const animate = lastView !== state.view; lastView = state.view;
   shell(view(), animate); bind();
+  syncClock();
   animateProgress();
   animateCounts();
   if (animate) staggerCards();

@@ -106,8 +106,14 @@ main{width:100%;padding:18px 28px 56px}
 }
 
 /* ============ dashboard ============ */
-.dash-head{text-align:center;margin:8px 0 2px}
-.dash-head h1{font-size:31px;margin:0;font-weight:800}
+.dash-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:8px 0 2px}
+.dash-head h1{font-size:31px;margin:0;font-weight:800;text-align:left}
+/* live digital clock (fixed Asia/Dhaka) on the right of the dashboard heading */
+.dash-clock{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:8px 16px 9px;flex:none;max-width:100%;text-align:right}
+.clock-row{display:flex;align-items:baseline;justify-content:flex-end;gap:7px;line-height:1.1}
+#dash-clock-time{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.4px;white-space:nowrap}
+.clock-ampm{font-size:13px;font-weight:700;color:var(--accent)}
+.clock-cap{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap}
 .dash-flex{display:flex;gap:22px;align-items:flex-start;margin-top:24px}
 .dash-left{flex:1;min-width:0}
 .modgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
