@@ -106,6 +106,9 @@ aside.todo{width:360px;flex:none}
 .muted{color:var(--muted)} .small{font-size:13px}
 .err{color:var(--danger);font-size:14px;min-height:20px}
 .okmsg{color:var(--ok);font-size:14px;min-height:20px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);background:#16232e;color:#fff;padding:11px 20px;border-radius:12px;font-size:14.5px;font-weight:600;box-shadow:0 8px 24px rgba(20,50,45,.18);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:100;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+:root[data-theme="dark"] .toast{background:#e7f0ed;color:#16232e}
 /* meeting page */
 .pagehead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pagehead h2{margin:0;font-size:24px;font-weight:800}
@@ -231,7 +234,7 @@ const T = {
     noMatch:"কোনো ডিপার্টমেন্ট মেলেনি।",
     summary:(y)=>`${num(y)} সালের মাসভিত্তিক সারসংক্ষেপ`, deptMgmt:"ডিপার্টমেন্ট ব্যবস্থাপনা",
     addDeptBtn:"যোগ করুন", rename:"নাম বদলান", deptNamePh:"ডিপার্টমেন্টের নাম", newDeptPh:"নতুন ডিপার্টমেন্টের নাম",
-    confirmDelete:"মুছে ফেলতে চান তো?", legalEmpty:"কোনো কার্ড নেই।",
+    confirmDelete:"মুছে ফেলতে চান তো?", legalEmpty:"কোনো কার্ড নেই।", saveFail:"সেভ করা যায়নি — আবার চেষ্টা করুন",
   },
   en: { dash:"Dashboard", meeting:"Monthly Meeting", legal:"Legal", depts:"Departments",
     dashTitle:"Office Work",
@@ -266,7 +269,7 @@ const T = {
     noMatch:"No department matches.",
     summary:(y)=>`${y} month-by-month summary`, deptMgmt:"Department management",
     addDeptBtn:"Add", rename:"Rename", deptNamePh:"Department name", newDeptPh:"New department name",
-    confirmDelete:"Delete this?", legalEmpty:"No cards.",
+    confirmDelete:"Delete this?", legalEmpty:"No cards.", saveFail:"Couldn't save — please try again",
   },
 };
 const t = () => T[state.lang];
@@ -301,6 +304,64 @@ function fmtDate(iso) {
     : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/* ================= optimistic mutations =================
+   Apply the change to local state and re-render immediately, then sync
+   with the server in the background (no follow-up GET re-fetches).
+   On failure, revert the local change and show a brief toast. */
+const inFlight = new Set();
+let toastTimer = null;
+function toast(msg) {
+  let el = $("#toast");
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; document.body.appendChild(el); }
+  el.textContent = msg;
+  requestAnimationFrame(() => el.classList.add("show"));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+async function optimistic(key, apply, request, revert) {
+  if (key && inFlight.has(key)) return false;
+  if (key) inFlight.add(key);
+  apply();
+  render();
+  try {
+    const r = await request();
+    if (r && r.ok === false) throw new Error(r.error || "save_failed");
+    return r;
+  } catch (e) {
+    revert();
+    render();
+    toast(t().saveFail);
+    return null;
+  } finally {
+    if (key) inFlight.delete(key);
+  }
+}
+let tmpSeq = 0;
+const tmpId = () => --tmpSeq; // negative placeholder ids for optimistic adds
+/* local meeting-row helpers for the currently viewed month/year */
+function findMeetingIdx(list, deptId) {
+  return list.findIndex(m => m.dept_id === deptId && m.year === state.year && m.month === state.month + 1);
+}
+function snapshotMeeting(deptId) {
+  const grab = (list) => { const i = findMeetingIdx(list, deptId); return { i, row: i >= 0 ? { ...list[i] } : null }; };
+  return { cur: grab(state.meetings), yr: grab(state.yearMeetings) };
+}
+function restoreMeeting(deptId, snap) {
+  const put = (list, s) => {
+    const i = findMeetingIdx(list, deptId);
+    if (i >= 0) list.splice(i, 1);
+    if (s.row) list.splice(Math.min(Math.max(s.i, 0), list.length), 0, s.row);
+  };
+  put(state.meetings, snap.cur); put(state.yearMeetings, snap.yr);
+}
+function applyMeeting(deptId, done, date, notes) {
+  const row = { dept_id: deptId, year: state.year, month: state.month + 1, done: done ? 1 : 0, date: date || null, notes: notes || "" };
+  for (const list of [state.meetings, state.yearMeetings]) {
+    const i = findMeetingIdx(list, deptId);
+    if (i >= 0) list[i] = row; else list.push(row);
+  }
+}
 
 /* ================= auth views ================= */
 const SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>`;
@@ -445,13 +506,41 @@ function bindDashboard() {
   document.querySelectorAll("[data-goto]").forEach(el => el.onclick = () => { state.view = el.dataset.goto; render(); });
   const add = async () => {
     const inp = $("#todo-input"), v = inp.value.trim(); if (!v) return;
-    await post("/api/todos", { text: v }); state.todos = await api("/api/todos"); render();
+    const tid = tmpId(), item = { id: tid, text: v, done: 0 };
+    const r = await optimistic("todo-add:" + tid,
+      () => { state.todos.push(item); },
+      () => post("/api/todos", { text: v }),
+      () => { state.todos = state.todos.filter(x => x.id !== tid); });
+    if (r) { item.id = r.id; render(); const ni = $("#todo-input"); if (ni) ni.focus(); }
+    else { const ni = $("#todo-input"); if (ni) { ni.value = v; ni.focus(); } }
   };
   $("#todo-add").onclick = add;
   $("#todo-input").onkeydown = (e) => { if (e.key === "Enter") add(); };
-  document.querySelectorAll("[data-todo-toggle]").forEach(c => c.onchange = async () => { await post("/api/todos/toggle", { id: Number(c.dataset.todoToggle), done: c.checked }); state.todos = await api("/api/todos"); render(); });
-  document.querySelectorAll("[data-todo-del]").forEach(b => b.onclick = async () => { await post("/api/todos/delete", { id: Number(b.dataset.todoDel) }); state.todos = await api("/api/todos"); render(); });
-  const clr = $("#todo-clear"); if (clr) clr.onclick = async () => { await post("/api/todos/clear-done"); state.todos = await api("/api/todos"); render(); };
+  document.querySelectorAll("[data-todo-toggle]").forEach(c => c.onchange = () => {
+    const id = Number(c.dataset.todoToggle), item = state.todos.find(x => x.id === id);
+    if (!item) return;
+    const prev = item.done, next = c.checked ? 1 : 0;
+    optimistic("todo:" + id,
+      () => { item.done = next; },
+      () => post("/api/todos/toggle", { id, done: !!next }),
+      () => { item.done = prev; });
+  });
+  document.querySelectorAll("[data-todo-del]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.todoDel), idx = state.todos.findIndex(x => x.id === id);
+    if (idx < 0) return;
+    const item = state.todos[idx];
+    optimistic("todo:" + id,
+      () => { state.todos.splice(idx, 1); },
+      () => post("/api/todos/delete", { id }),
+      () => { state.todos.splice(Math.min(idx, state.todos.length), 0, item); });
+  });
+  const clr = $("#todo-clear"); if (clr) clr.onclick = () => {
+    const prev = state.todos;
+    optimistic("todo:clear",
+      () => { state.todos = state.todos.filter(x => !x.done); },
+      () => post("/api/todos/clear-done"),
+      () => { state.todos = prev; });
+  };
 }
 
 /* ================= monthly meeting ================= */
@@ -547,20 +636,29 @@ function bindMeeting() {
   si.oninput = () => { state.search = si.value; clearTimeout(state._st); state._st = setTimeout(() => { const v = si.value, pos = si.selectionStart; render(); const n = $("#m-search"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
   document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { state.filter = b.dataset.filter; render(); });
   document.querySelectorAll("[data-month]").forEach(b => b.onclick = async () => { state.month = Number(b.dataset.month); state.editId = null; await loadMeetings(); render(); });
-  document.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
-    await post("/api/meetings/set", { deptId: Number(b.dataset.done), year: state.year, month: state.month + 1, done: true, date: todayISO(), notes: "" });
-    await loadMeetings(); render();
+  document.querySelectorAll("[data-done]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.done), snap = snapshotMeeting(id), date = todayISO();
+    optimistic("meeting:" + id,
+      () => applyMeeting(id, true, date, ""),
+      () => post("/api/meetings/set", { deptId: id, year: state.year, month: state.month + 1, done: true, date, notes: "" }),
+      () => restoreMeeting(id, snap));
   });
-  document.querySelectorAll("[data-pending]").forEach(b => b.onclick = async () => {
-    await post("/api/meetings/set", { deptId: Number(b.dataset.pending), year: state.year, month: state.month + 1, done: false, date: null, notes: "" });
-    state.editId = null; await loadMeetings(); render();
+  document.querySelectorAll("[data-pending]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.pending), snap = snapshotMeeting(id);
+    optimistic("meeting:" + id,
+      () => { state.editId = null; applyMeeting(id, false, null, ""); },
+      () => post("/api/meetings/set", { deptId: id, year: state.year, month: state.month + 1, done: false, date: null, notes: "" }),
+      () => restoreMeeting(id, snap));
   });
   document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { state.editId = state.editId === Number(b.dataset.edit) ? null : Number(b.dataset.edit); render(); });
   const ec = $("[data-edit-cancel]"); if (ec) ec.onclick = () => { state.editId = null; render(); };
-  document.querySelectorAll("[data-edit-save]").forEach(b => b.onclick = async () => {
-    const id = Number(b.dataset.editSave);
-    await post("/api/meetings/set", { deptId: id, year: state.year, month: state.month + 1, done: true, date: $("#ed-date").value || todayISO(), notes: $("#ed-notes").value });
-    state.editId = null; await loadMeetings(); render();
+  document.querySelectorAll("[data-edit-save]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.editSave), snap = snapshotMeeting(id);
+    const date = $("#ed-date").value || todayISO(), notes = $("#ed-notes").value;
+    optimistic("meeting:" + id,
+      () => { state.editId = null; applyMeeting(id, true, date, notes); },
+      () => post("/api/meetings/set", { deptId: id, year: state.year, month: state.month + 1, done: true, date, notes }),
+      () => restoreMeeting(id, snap));
   });
   document.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => doExport(b.dataset.exp));
 }
@@ -602,10 +700,26 @@ function legalView() {
 function bindLegal() {
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
   $("#legal-refresh-all").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = t().refreshing; await post("/api/legal/refresh", {}); state.legal = await api("/api/legal"); render(); };
-  document.querySelectorAll("[data-legal-del]").forEach(b => b.onclick = async () => { if (!confirm(t().confirmDelete)) return; await post("/api/legal/delete", { id: Number(b.dataset.legalDel) }); state.legal = await api("/api/legal"); render(); });
+  document.querySelectorAll("[data-legal-del]").forEach(b => b.onclick = () => {
+    if (!confirm(t().confirmDelete)) return;
+    const id = Number(b.dataset.legalDel), idx = state.legal.findIndex(c => c.id === id);
+    if (idx < 0) return;
+    const card = state.legal[idx];
+    optimistic("legal:" + id,
+      () => { state.legal.splice(idx, 1); },
+      () => post("/api/legal/delete", { id }),
+      () => { state.legal.splice(Math.min(idx, state.legal.length), 0, card); });
+  });
   $("#lc-add").onclick = async () => {
     const name = $("#lc-name").value.trim(), url = $("#lc-url").value.trim(); if (!name || !url) return;
-    await post("/api/legal", { name, url }); state.legal = await api("/api/legal"); render();
+    const tid = tmpId();
+    const card = { id: tid, name, url, last_hearing: null, next_hearing: null, last_result: null, checked_at: null };
+    const r = await optimistic("legal-add:" + tid,
+      () => { state.legal.push(card); },
+      () => post("/api/legal", { name, url }),
+      () => { state.legal = state.legal.filter(c => c.id !== tid); });
+    if (r) { card.id = r.id; render(); }
+    else { const n = $("#lc-name"), u = $("#lc-url"); if (n) n.value = name; if (u) u.value = url; }
   };
   // auto-refresh stale hearing data (>24h or never checked), once per page open
   const stale = state.legal.some(c => !c.checked_at || (Date.now() - new Date(c.checked_at).getTime() > 24 * 3600 * 1000));
@@ -637,16 +751,46 @@ function deptView() {
 }
 function bindDepts() {
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
-  $("#dept-add").onclick = async () => { const v = $("#dept-new").value.trim(); if (!v) return; await post("/api/departments", { name: v }); state.departments = await api("/api/departments"); render(); };
+  $("#dept-add").onclick = async () => {
+    const v = $("#dept-new").value.trim(); if (!v) return;
+    const tid = tmpId(), item = { id: tid, name: v, sort: Number.MAX_SAFE_INTEGER };
+    const r = await optimistic("dept-add:" + tid,
+      () => { state.departments.push(item); },
+      () => post("/api/departments", { name: v }),
+      () => { state.departments = state.departments.filter(d => d.id !== tid); });
+    if (r) { item.id = r.id; render(); const ni = $("#dept-new"); if (ni) ni.focus(); }
+    else { const ni = $("#dept-new"); if (ni) ni.value = v; }
+  };
   $("#dept-new").onkeydown = (e) => { if (e.key === "Enter") $("#dept-add").click(); };
   document.querySelectorAll("[data-rename]").forEach(b => b.onclick = () => { state.renameId = Number(b.dataset.rename); render(); const i = $("#rn-input"); if (i) { i.focus(); i.select(); } });
   const rc = $("[data-rename-cancel]"); if (rc) rc.onclick = () => { state.renameId = null; render(); };
-  document.querySelectorAll("[data-rename-save]").forEach(b => b.onclick = async () => {
+  document.querySelectorAll("[data-rename-save]").forEach(b => b.onclick = () => {
     const v = $("#rn-input").value.trim(); if (!v) return;
-    await post("/api/departments/update", { id: Number(b.dataset.renameSave), name: v });
-    state.renameId = null; state.departments = await api("/api/departments"); render();
+    const id = Number(b.dataset.renameSave), d = state.departments.find(x => x.id === id);
+    if (!d) return;
+    const prev = d.name;
+    optimistic("dept:" + id,
+      () => { d.name = v; state.renameId = null; },
+      () => post("/api/departments/update", { id, name: v }),
+      () => { d.name = prev; });
   });
-  document.querySelectorAll("[data-dept-del]").forEach(b => b.onclick = async () => { if (!confirm(t().confirmDelete)) return; await post("/api/departments/delete", { id: Number(b.dataset.deptDel) }); state.departments = await api("/api/departments"); await loadMeetings(); render(); });
+  document.querySelectorAll("[data-dept-del]").forEach(b => b.onclick = () => {
+    if (!confirm(t().confirmDelete)) return;
+    const id = Number(b.dataset.deptDel), idx = state.departments.findIndex(d => d.id === id);
+    if (idx < 0) return;
+    const item = state.departments[idx], prevMeetings = state.meetings, prevYear = state.yearMeetings;
+    optimistic("dept:" + id,
+      () => {
+        state.departments.splice(idx, 1);
+        state.meetings = state.meetings.filter(m => m.dept_id !== id);
+        state.yearMeetings = state.yearMeetings.filter(m => m.dept_id !== id);
+      },
+      () => post("/api/departments/delete", { id }),
+      () => {
+        state.departments.splice(Math.min(idx, state.departments.length), 0, item);
+        state.meetings = prevMeetings; state.yearMeetings = prevYear;
+      });
+  });
 }
 
 /* ================= profile & settings ================= */
@@ -673,13 +817,30 @@ function bindProfile() {
   $("#pf-photo").onchange = (e) => {
     const f = e.target.files[0]; if (!f) return;
     const r = new FileReader();
-    r.onload = async () => { await post("/api/profile", { photo: r.result }); state.profile = await api("/api/profile"); render(); };
+    r.onload = () => {
+      const data = r.result, prev = state.profile ? state.profile.photo : null;
+      optimistic(null,
+        () => { if (state.profile) state.profile.photo = data; },
+        () => post("/api/profile", { photo: data }),
+        () => { if (state.profile) state.profile.photo = prev; });
+    };
     r.readAsDataURL(f);
   };
-  const del = $("#pf-photo-del"); if (del) del.onclick = async () => { await post("/api/profile", { photo: null }); state.profile = await api("/api/profile"); render(); };
+  const del = $("#pf-photo-del"); if (del) del.onclick = () => {
+    const prev = state.profile ? state.profile.photo : null;
+    optimistic(null,
+      () => { if (state.profile) state.profile.photo = null; },
+      () => post("/api/profile", { photo: null }),
+      () => { if (state.profile) state.profile.photo = prev; });
+  };
   $("#pf-save").onclick = async () => {
-    await post("/api/profile", { name: $("#pf-name").value, username: $("#pf-user").value, mobile: $("#pf-mobile").value });
-    state.profile = await api("/api/profile"); $("#pf-msg").textContent = t().saved; render();
+    const vals = { name: $("#pf-name").value, username: $("#pf-user").value, mobile: $("#pf-mobile").value };
+    const res = await post("/api/profile", vals).catch(() => null);
+    if (res && res.ok) {
+      if (state.profile) Object.assign(state.profile, vals);
+      render();
+      $("#pf-msg").textContent = t().saved;
+    } else toast(t().saveFail);
   };
 }
 function settingsView() {
@@ -709,7 +870,15 @@ function settingsView() {
 }
 function bindSettings() {
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
-  $("#st-name-save").onclick = async () => { await post("/api/profile", { name: $("#st-name").value }); state.profile = await api("/api/profile"); $("#st-msg").textContent = t().saved; };
+  $("#st-name-save").onclick = async () => {
+    const v = $("#st-name").value;
+    const res = await post("/api/profile", { name: v }).catch(() => null);
+    if (res && res.ok) {
+      if (state.profile) state.profile.name = v;
+      render();
+      $("#st-msg").textContent = t().saved;
+    } else toast(t().saveFail);
+  };
   document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { state.theme = b.dataset.themeSet; document.documentElement.dataset.theme = state.theme; localStorage.setItem("odw-theme", state.theme); render(); });
   document.querySelectorAll("[data-color]").forEach(b => b.onclick = () => {
     state.color = b.dataset.color;
@@ -895,8 +1064,18 @@ async function drawPoster() {
 /* ================= render / init ================= */
 async function render() {
   if (!state.token) {
+    // Paint the login card synchronously so there is no blank-white phase
+    // while /api/auth/state is in flight. The login variant doubles as the
+    // fetch-failure fallback; if the server reports no password set yet,
+    // swap to the setup variant (keeping anything already typed).
+    loginView(true);
     const s = await fetch("/api/auth/state").then(r => r.json()).catch(() => ({ passwordSet: true }));
-    loginView(!!s.passwordSet); return;
+    if (!s.passwordSet) {
+      const pw = $("#li-pw") ? $("#li-pw").value : "";
+      loginView(false);
+      if (pw) $("#li-pw").value = pw;
+    }
+    return;
   }
   if (!state.profile) { try { await loadAll(); } catch { return; } }
   const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings] };
