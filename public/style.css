@@ -123,6 +123,10 @@ main{width:100%;padding:18px 28px 56px}
 .sky-stars{position:absolute;inset:0;opacity:var(--star-op,0)}
 .sky-stars span{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.8)}
 .sky-glow{position:absolute;bottom:-32%;width:56%;height:78%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,166,77,.85),rgba(255,166,77,0) 72%);opacity:0}
+/* sun/moon disc: applySkyScene sets left/top every second — the sun
+   follows a sine arc by day (06:00–18:30) and the moon the same arc by
+   night (18:30–06:00), left 4%→92%, top 68%→20%→68%; the 1s linear
+   transition makes the disc glide slowly instead of jumping. */
 .sky-body{position:absolute;width:42px;height:42px;border-radius:50%;transform:translate(-50%,-50%);transition:left 1s linear,top 1s linear;opacity:0}
 /* soft clouds drifting across the sky card (transform-only animation).
    Colour + opacity come from the same sky-phase logic as the gradient:
@@ -141,10 +145,13 @@ main{width:100%;padding:18px 28px 56px}
 .cloud.c4{top:24%;width:64px;height:17px;opacity:.55;animation-duration:72s;animation-delay:-36s}
 .cloud.c5{top:74%;width:96px;height:24px;opacity:.6;animation-duration:108s;animation-delay:-72s}
 @media (prefers-reduced-motion: reduce){.cloud{animation:none}}
-/* the clock keeps its own semi-opaque pill so its digits stay readable in
-   every sky phase: light glass by day, dark glass at night/sunset */
-.dash-clock{position:relative;z-index:1;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.65);border-radius:14px;box-shadow:0 1px 4px rgba(16,24,40,.10);padding:8px 16px 9px;flex:none;max-width:100%;text-align:right;color:#16213a;transition:background .8s linear,color .8s linear,border-color .8s linear}
-.dash-head.sky-dark .dash-clock{background:rgba(9,13,32,.46);border-color:rgba(255,255,255,.28);color:#f2f5ff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+/* the clock sits in a GLASS pill (Dec 2, user request): the background is
+   translucent — ~30% white by day, dark glass at night — with a backdrop
+   blur, so the sun (and the moon at night) shows through the pill as it
+   passes behind it. ONLY the background is translucent: the digits, AM/PM,
+   caption and live dot stay at full opacity and full colour. */
+.dash-clock{position:relative;z-index:1;background:rgba(255,255,255,.30);-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);border:1px solid rgba(255,255,255,.5);border-radius:14px;box-shadow:0 1px 4px rgba(16,24,40,.10);padding:8px 16px 9px;flex:none;max-width:100%;text-align:right;color:#16213a;transition:background .8s linear,color .8s linear,border-color .8s linear}
+.dash-head.sky-dark .dash-clock{background:rgba(9,13,32,.32);border-color:rgba(255,255,255,.28);color:#f2f5ff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .clock-row{display:flex;align-items:baseline;justify-content:flex-end;gap:7px;line-height:1.1}
 #dash-clock-time{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.4px;white-space:nowrap}
 .clock-ampm{font-size:13px;font-weight:700;color:var(--accent)}

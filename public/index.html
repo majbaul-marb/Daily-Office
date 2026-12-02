@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-10">
+<link rel="stylesheet" href="/style.css?v=dec2-12">
 </head>
 <body>
 <div id="app"></div>
@@ -2116,23 +2116,28 @@ function skySceneAt(t) {
   }
   const f = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0;
   const mix = (i) => a[i] + (b[i] - a[i]) * f;
-  // celestial body: the sun crosses the sky 06:00–18:00 on a sine arc;
-  // the moon takes the night arc 18:45–05:15. Slight overshoot at the
-  // ends keeps it near the horizon through sunrise/sunset.
+  // celestial bodies on sine arcs, sharing ONE disc element so the sun
+  // and moon are never visible at the same time: the sun crosses over
+  // the day window 06:00–18:30 and the moon over the night window
+  // 18:30–06:00 (wrapping midnight, midpoint ~00:15). Both use the same
+  // arc — left runs 4% → 92% of the card width while top follows
+  // 68% − sin(π·p)·48% — low at the left edge at rise, peaking at 20%
+  // (highest) at the window midpoint, and sinking back to 68% at set;
+  // outside its window each body is hidden below the horizon.
   let body = { kind: "none", x: 50, y: 92, op: 0, bg: "", shadow: "" };
-  const sunP = (t - 6) / 12;
-  if (sunP >= -0.02 && sunP <= 1.02) {
-    const p = Math.min(1, Math.max(0, sunP));
+  const sunP = (t - 6) / 12.5;
+  if (sunP >= 0 && sunP <= 1) {
+    const p = sunP;
     const elev = Math.sin(p * Math.PI);
-    body = { kind: "sun", x: 8 + p * 84, y: 82 - elev * 60, op: (sunP < 0 || sunP > 1) ? 0.35 : 1,
+    body = { kind: "sun", x: 4 + p * 88, y: 68 - elev * 48, op: 1,
              bg: "radial-gradient(circle at 35% 35%, #ffe9a8, #ffc93c 55%, #ff9d3c)",
              shadow: "0 0 34px 10px rgba(255,176,66,.55)", elev };
   } else {
-    const nt = t >= 18.75 ? t : t + 24;
-    const mp = (nt - 18.75) / 10.5;
+    const nt = t >= 18.5 ? t : t + 24;
+    const mp = (nt - 18.5) / 11.5;
     if (mp >= 0 && mp <= 1) {
       const elev = Math.sin(mp * Math.PI);
-      body = { kind: "moon", x: 8 + mp * 84, y: 80 - elev * 52, op: 1,
+      body = { kind: "moon", x: 4 + mp * 88, y: 68 - elev * 48, op: 1,
                bg: "radial-gradient(circle at 38% 34%, #ffffff, #dbe3f5 60%, #b9c6e4)",
                shadow: "0 0 22px 6px rgba(190,205,255,.35)", elev };
     }
