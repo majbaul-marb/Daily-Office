@@ -179,30 +179,72 @@ function parseDMY(s: string): string | null {
   if (isNaN(d.getTime())) return null;
   return d.toISOString().slice(0, 10);
 }
-export function computeHearings(html: string, today = dhakaToday()) {
-  // Strip tags but keep cell boundaries so we can pair dates with result text.
-  const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ")
+// Text of one table cell with markup removed (used by computeHearings).
+function cellText(fragment: string): string {
+  return fragment
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<\/(td|tr|div|p)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ");
-  const lines = text.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+export function computeHearings(html: string, today = dhakaToday()) {
   type Entry = { date: string; result: string };
   const entries: Entry[] = [];
-  for (const line of lines) {
-    const dm = line.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/);
-    if (!dm) continue;
-    const iso = parseDMY(dm[0]);
-    if (!iso) continue;
-    // Result text: whatever follows the date on the same line, trimmed of separators.
-    let rest = line.slice(line.indexOf(dm[0]) + dm[0].length).replace(/^[\s:;.,|/-]+/, "").trim();
-    entries.push({ date: iso, result: rest });
+  // The case-history page lists every hearing as a PAIR of table rows:
+  //   <tr><td>Hearing N :</td><td>DD/MM/YY  COURT ... bench ...</td></tr>
+  //   <tr><td>Result :</td><td>result text (may be empty)</td></tr>
+  // in descending date order. The Result text therefore lives in the row
+  // BELOW its hearing — a flat line scan can never see it (it only finds
+  // text sharing a line with the date), which is why lastResult always
+  // came back "". Parse row-by-row and attach each Result row to the
+  // Hearing row directly above it: the displayed Result is the result of
+  // the row whose date is the Last Hearing date.
+  const rowMatches = html.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+  let pending: Entry | null = null;
+  for (const rowHtml of rowMatches) {
+    const cells = [...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => cellText(m[1]));
+    if (!cells.length) continue;
+    const label = cells[0] || "";
+    if (/^result\b/i.test(label)) {
+      if (pending) { pending.result = cells.slice(1).join(" ").trim(); pending = null; }
+      continue;
+    }
+    if (/^hearing\b/i.test(label)) {
+      let iso: string | null = null;
+      for (const c of cells) {
+        const dm = c.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/);
+        if (dm) { iso = parseDMY(dm[0]); if (iso) break; }
+      }
+      if (iso) { pending = { date: iso, result: "" }; entries.push(pending); }
+    }
   }
-  // Also collect future dates mentioned inside result phrases ("Fixed on 01/12/26 ...")
+  if (!entries.length) {
+    // Fallback for differently-shaped pages: the original line-based scan
+    // (date plus whatever text follows it on the same line).
+    const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<\/(td|tr|div|p)>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/g, " ");
+    const lines = text.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    for (const line of lines) {
+      const dm = line.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/);
+      if (!dm) continue;
+      const iso = parseDMY(dm[0]);
+      if (!iso) continue;
+      const rest = line.slice(line.indexOf(dm[0]) + dm[0].length).replace(/^[\s:;.,|/-]+/, "").trim();
+      entries.push({ date: iso, result: rest });
+    }
+  }
+  // Also collect future dates mentioned inside result phrases. The court
+  // writes them with dots as often as slashes ("Fixed on 29.7.2025.").
   const futureMentions: string[] = [];
   for (const e of entries) {
-    const fm = e.result.match(/(?:fixed on|adjourned to|fixed for|on)\s+(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
-    if (fm) { const iso = parseDMY(fm[1]); if (iso) futureMentions.push(iso); }
+    const fm = e.result.match(/(?:fixed on|adjourned to|fixed for|on)\s+(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/i);
+    if (fm) { const iso = parseDMY(`${fm[1]}/${fm[2]}/${fm[3]}`); if (iso) futureMentions.push(iso); }
   }
   const past = entries.filter((e) => e.date <= today).sort((a, b) => (a.date < b.date ? -1 : 1));
   const last = past.length ? past[past.length - 1] : null;
@@ -217,8 +259,10 @@ async function refreshLegal(cardId?: number) {
   const cards = (cardId
     ? await all("SELECT * FROM legal_cards WHERE id = ?", [cardId])
     : await all("SELECT * FROM legal_cards")) as any[];
-  const results: any[] = [];
-  for (const card of cards) {
+  // Fetch every card's court page concurrently — the court site is slow, and
+  // a sequential loop made a multi-card refresh wait for one page after
+  // another. Result order still matches the card order.
+  return Promise.all(cards.map(async (card) => {
     try {
       const res = await fetch(card.url, { headers: { "User-Agent": "Mozilla/5.0" } });
       if (!res.ok) throw new Error("http " + res.status);
@@ -227,12 +271,11 @@ async function refreshLegal(cardId?: number) {
       const checked = new Date().toISOString();
       await run("UPDATE legal_cards SET last_hearing = ?, next_hearing = ?, last_result = ?, checked_at = ? WHERE id = ?",
         [h.lastHearing, h.nextHearing, h.lastResult, checked, card.id]);
-      results.push({ id: card.id, status: "updated", ...h });
+      return { id: card.id, status: "updated", ...h };
     } catch (e: any) {
-      results.push({ id: card.id, status: "failed", error: String(e?.message || e) });
+      return { id: card.id, status: "failed", error: String(e?.message || e) };
     }
-  }
-  return results;
+  }));
 }
 
 // ---------- request handling ----------
