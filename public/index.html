@@ -73,6 +73,9 @@ const T = {
     insightsTitle:"এক নজরে অগ্রগতি", insightsSub:"চার্টে হোভার বা টাচ করলে বিস্তারিত দেখা যাবে — বার চার্টে কোনো মাসে চাপ দিলে সেই মাস খুলবে",
     donutTitle:"এই মাসের অবস্থা", yearlyTitle:"বছরের মাসভিত্তিক চার্ট", chartBars:"বার", chartTrend:"ট্রেন্ড",
     chartTap:"মাসে চাপ দিলে বিস্তারিত খুলবে", completionRate:"সম্পন্নের হার", downloadPng:"PNG হিসেবে ডাউনলোড করুন", menuLabel:"মেনু",
+    converter:"কনভার্টার", convCardSub:"সংখ্যা থেকে কথায় রূপান্তর ও লাইভ Currency রূপান্তর", ntwShort:"Number → Word", fxShort:"Currency Convert",
+    ntwTitle:"Number To Word (BDT ফরম্যাট)", ntwLabel:"টাকার পরিমাণ", ntwPh:"টাকার পরিমাণ লিখুন (যেমন 123456.50)", ntwFormatted:"ফরম্যাট করা সংখ্যা", ntwEmpty:"এখানে কথায় লেখা ফলাফল দেখা যাবে", copy:"কপি করুন", copied:"কপি হয়েছে",
+    fxTitle:"Currency Convert", fxAmtLabel:"পরিমাণ", fxAmtPh:"পরিমাণ লিখুন", from:"From (থেকে)", to:"To (তে)", swap:"অদলবদল (Swap)", rate:"হার", fxUpdated:"হার আপডেট", approxRate:"আনুমানিক / অফলাইন হার (Live হার পাওয়া যায়নি)", fxLoading:"লাইভ হার লোড হচ্ছে…", resultLbl:"ফলাফল",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"পোস্টার — PNG",
     markDone:"Done করুন", markPending:"Pending করুন", dateNotes:"তারিখ / নোট", saveBtn:"সেভ করুন", notesPh:"নোট লিখুন...",
     prev:"আগের", next:"পরের", searchPh:"ডিপার্টমেন্টের নাম লিখে খুঁজুন...",
@@ -112,6 +115,9 @@ const T = {
     insightsTitle:"Progress at a glance", insightsSub:"Hover or tap the charts for details — tap a month bar to open that month",
     donutTitle:"This month", yearlyTitle:"Year by month", chartBars:"Bars", chartTrend:"Trend",
     chartTap:"Tap a month to open its details", completionRate:"Completion rate", downloadPng:"Download as PNG", menuLabel:"Menu",
+    converter:"Converter", convCardSub:"Number to words in BDT format & live currency conversion", ntwShort:"Number → Word", fxShort:"Currency Convert",
+    ntwTitle:"Number To Word (BDT format)", ntwLabel:"Amount in Taka", ntwPh:"Enter amount (e.g. 123456.50)", ntwFormatted:"Formatted number", ntwEmpty:"The amount in words will appear here", copy:"Copy", copied:"Copied",
+    fxTitle:"Currency Convert", fxAmtLabel:"Amount", fxAmtPh:"Enter amount", from:"From", to:"To", swap:"Swap", rate:"Rate", fxUpdated:"Rate updated", approxRate:"Approximate / offline rate (live rate unavailable)", fxLoading:"Loading live rates…", resultLbl:"Result",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"Poster — PNG",
     markDone:"Mark Done", markPending:"Back to Pending", dateNotes:"Date / Note", saveBtn:"Save", notesPh:"Write a note...",
     prev:"Prev", next:"Next", searchPh:"Search by department name...",
@@ -283,6 +289,7 @@ const ICON = {
   pie: ic('<path d="M21 12c.552 0 1.005-.449.95-.998C21.65 6.757 18.243 3.35 13.998 3.05A1 1 0 0 0 13 4v7a1 1 0 0 0 1 1z"/><path d="M21 12v.01"/><path d="M16 13a8 8 0 0 0-1.5-3"/><path d="M21.2 15A10 10 0 1 1 17 3"/>'),
   chartBar: ic('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v3M12 9v7M17 5v11"/>'),
   trending: ic('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>'),
+  convert: ic('<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>'),
   grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'),
   menu: ic('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   user: ic('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
@@ -343,7 +350,7 @@ function shell(content, animate) {
   const initial = esc((p.name || "S").trim().charAt(0).toUpperCase() || "S");
   const avatar = p.photo ? `<img src="${p.photo}" alt="">` : initial;
   const brandTitle = state.lang === 'bn' ? "অফিস ড্যাশবোর্ড" : "Office Dashboard";
-  const titles = { dashboard: L.dash, meeting: L.meeting, legal: L.legal, departments: L.depts, profile: L.myProfile, settings: L.settings };
+  const titles = { dashboard: L.dash, meeting: L.meeting, legal: L.legal, converter: L.converter, departments: L.depts, profile: L.myProfile, settings: L.settings };
   const navItem = (v, icon, label) => `<button data-view="${v}" class="${state.view===v?'on':''}">${icon}<span>${label}</span>${state.view===v?'<span class="nav-dot"></span>':''}</button>`;
   const menu = (cls) => state.menuOpen ? `<div class="dropdown ${cls}">
       <button data-act="profile">${ICON.user}<span>${L.myProfile}</span></button>
@@ -359,7 +366,7 @@ function shell(content, animate) {
         <div><div class="htitle">${brandTitle}</div><div class="hsub">Office Daily Work Dashboard</div></div>
       </div>
       <div class="sb-menu-label">${L.menuLabel}</div>
-      <nav class="sb-nav">${navItem("dashboard", ICON.grid, L.dash)}${navItem("meeting", ICON.calendar, L.meeting)}${navItem("legal", ICON.scales, L.legal)}</nav>
+      <nav class="sb-nav">${navItem("dashboard", ICON.grid, L.dash)}${navItem("meeting", ICON.calendar, L.meeting)}${navItem("legal", ICON.scales, L.legal)}${navItem("converter", ICON.convert, L.converter)}</nav>
       <div class="sb-foot">
         <button class="profile-chip" data-profile-btn>
           <span class="avatar sm">${avatar}</span>
@@ -466,6 +473,17 @@ function dashboardView() {
         </div>
         <div id="dash-legal-lines">${legalLines}</div>
       </div>
+      <div class="modcard" data-goto="converter">
+        <div class="row">
+          <div class="mod-ic">${ICON.convert}</div>
+          <h3>${num(3)}. ${L.converter}</h3>
+        </div>
+        <div class="small muted conv-card-sub">${L.convCardSub}</div>
+        <div class="row conv-card-badges">
+          <span class="badge neutral">${L.ntwShort}</span>
+          <span class="badge neutral">${L.fxShort}</span>
+        </div>
+      </div>
     </div></div>
     <aside class="todo"><div class="card">
       <div class="row" style="justify-content:space-between"><b style="font-size:16px">${ICON.clipboard} ${L.todoTitle}</b><span class="badge month">${L.todoCount(state.todos.length, remaining)}</span></div>
@@ -523,6 +541,182 @@ function bindDashboard() {
   };
 }
 
+
+
+/* ================= converter (Dashboard Card 3) =================
+   Two tools, no server involvement:
+   (a) Number To Word in the Bangladeshi system (Crore / Lakh /
+       Thousand / Hundred), words always in English, with Bangladeshi
+       comma grouping (1,23,456.50) and a Copy button.
+   (b) Currency Convert: rates fetched in the browser from
+       open.er-api.com (free, no key, CORS-enabled), always as a USD
+       table and cross-converted (amount * rates[to] / rates[from]).
+       The last live table is cached in localStorage; when the fetch
+       fails the built-in approximate USD table is used and the result
+       is clearly labelled approximate / offline. */
+const FX_CURRENCIES = ["BDT", "USD", "EUR", "GBP", "INR", "AED", "SAR", "MYR", "SGD"];
+const FX_FALLBACK_USD = { USD: 1, BDT: 120, EUR: 0.92, GBP: 0.79, INR: 83.5, AED: 3.6725, SAR: 3.75, MYR: 4.70, SGD: 1.34 };
+let convNtwVal = "", convAmtVal = "", convFrom = "USD", convTo = "BDT";
+let fxData = null, fxPromise = null;
+const WORDS_ONES = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const WORDS_TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+function wordsTwo(n) { // 0..99
+  if (n < 20) return WORDS_ONES[n];
+  const t = Math.floor(n / 10), o = n % 10;
+  return WORDS_TENS[t] + (o ? " " + WORDS_ONES[o] : "");
+}
+function wordsThree(n) { // 0..999
+  const h = Math.floor(n / 100), r = n % 100;
+  if (!h) return wordsTwo(r);
+  return WORDS_ONES[h] + " Hundred" + (r ? " " + wordsTwo(r) : "");
+}
+function intToWordsBD(n) { // integer >= 0, Bangladeshi grouping scales
+  if (n === 0) return "Zero";
+  const parts = [];
+  const crore = Math.floor(n / 10000000);
+  let rem = n % 10000000;
+  if (crore) parts.push(intToWordsBD(crore) + " Crore");
+  const lakh = Math.floor(rem / 100000); rem %= 100000;
+  if (lakh) parts.push(wordsTwo(lakh) + " Lakh");
+  const thou = Math.floor(rem / 1000); rem %= 1000;
+  if (thou) parts.push(wordsTwo(thou) + " Thousand");
+  if (rem) parts.push(wordsThree(rem));
+  return parts.join(" ");
+}
+function numberToWordsBD(value) {
+  const totalPaisa = Math.round(Number(value) * 100);
+  if (!isFinite(totalPaisa) || totalPaisa < 0) return "";
+  const taka = Math.floor(totalPaisa / 100), paisa = totalPaisa % 100;
+  let out = intToWordsBD(taka) + " Taka";
+  if (paisa > 0) out += " and " + wordsTwo(paisa) + " Paisa";
+  return out + " Only";
+}
+/* Bangladeshi comma grouping: last 3 digits, then groups of 2. */
+function formatBD(value, decimals = 2) {
+  const v = Number(value);
+  if (!isFinite(v)) return "—";
+  const neg = v < 0, fixed = Math.abs(v).toFixed(decimals);
+  const [ip, fp] = fixed.split(".");
+  let grouped;
+  if (ip.length <= 3) grouped = ip;
+  else {
+    const last3 = ip.slice(-3); let rest = ip.slice(0, -3); const parts = [];
+    while (rest.length > 2) { parts.unshift(rest.slice(-2)); rest = rest.slice(0, -2); }
+    if (rest) parts.unshift(rest);
+    grouped = parts.join(",") + "," + last3;
+  }
+  return (neg ? "-" : "") + grouped + (decimals ? "." + fp : "");
+}
+function parseAmount(raw) {
+  if (raw === null || raw === undefined) return null;
+  const cleaned = String(raw).replace(/[,\s]/g, "");
+  if (!cleaned || !/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const v = Number(cleaned);
+  return isFinite(v) ? v : null;
+}
+function fxConvert(amount, from, to, rates) { return amount * (rates[to] / rates[from]); }
+function formatRate(r) {
+  if (!isFinite(r)) return "—";
+  let str = (r >= 1 ? r.toFixed(4) : r.toFixed(6));
+  if (str.includes(".")) str = str.replace(/0+$/, "").replace(/\.$/, "");
+  return str;
+}
+async function ensureFxRates() {
+  if (fxData) return fxData;
+  if (fxPromise) return fxPromise;
+  fxPromise = (async () => {
+    try {
+      const res = await fetch("https://open.er-api.com/v6/latest/USD");
+      const j = await res.json();
+      if (!j || !j.rates || !j.rates.BDT) throw new Error("bad rates");
+      fxData = { rates: j.rates, time: j.time_last_update_utc || "", source: "live" };
+      try { localStorage.setItem("odw-fx-usd", JSON.stringify({ rates: j.rates, time: fxData.time, savedAt: Date.now() })); } catch { /* storage unavailable */ }
+    } catch {
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem("odw-fx-usd") || "null"); } catch { /* ignore */ }
+      if (cached && cached.rates && cached.rates.BDT) fxData = { rates: cached.rates, time: cached.time || "", source: "offline" };
+      else fxData = { rates: { ...FX_FALLBACK_USD }, time: "", source: "offline" };
+    }
+    fxPromise = null;
+    return fxData;
+  })();
+  return fxPromise;
+}
+function converterView() {
+  const L = t();
+  const opts = (sel) => FX_CURRENCIES.map(c => `<option value="${c}" ${c === sel ? "selected" : ""}>${c}</option>`).join("");
+  return `
+  <div class="pagehead">${backChip()}<h2>${ICON.convert} ${L.converter}</h2></div>
+  <div class="conv-grid">
+    <div class="card conv-card">
+      <h3 class="conv-h">${ICON.fileText} ${L.ntwTitle}</h3>
+      <label class="conv-label" for="ntw-input">${L.ntwLabel}</label>
+      <input id="ntw-input" type="text" inputmode="decimal" autocomplete="off" placeholder="${L.ntwPh}" value="${esc(convNtwVal)}">
+      <div class="conv-formatted"><span>${L.ntwFormatted}:</span> <b id="ntw-formatted">—</b></div>
+      <div class="conv-words" id="ntw-words">${L.ntwEmpty}</div>
+      <button class="btn ghost sm conv-copy" id="ntw-copy" type="button">${ICON.clipboard} ${L.copy}</button>
+    </div>
+    <div class="card conv-card">
+      <h3 class="conv-h">${ICON.convert} ${L.fxTitle}</h3>
+      <label class="conv-label" for="fx-amt">${L.fxAmtLabel}</label>
+      <input id="fx-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="${L.fxAmtPh}" value="${esc(convAmtVal)}">
+      <div class="conv-selects">
+        <div class="conv-sel"><label class="conv-label" for="fx-from">${L.from}</label><select id="fx-from">${opts(convFrom)}</select></div>
+        <button class="btn ghost conv-swap" id="fx-swap" type="button" aria-label="${L.swap}" title="${L.swap}">${ICON.convert}</button>
+        <div class="conv-sel"><label class="conv-label" for="fx-to">${L.to}</label><select id="fx-to">${opts(convTo)}</select></div>
+      </div>
+      <div class="conv-result"><span>${L.resultLbl}:</span> <b id="fx-result">—</b></div>
+      <div class="conv-meta" id="fx-rate"></div>
+      <div class="conv-meta" id="fx-meta">${L.fxLoading}</div>
+    </div>
+  </div>`;
+}
+function updateNtw() {
+  const fEl = $("#ntw-formatted"), wEl = $("#ntw-words");
+  if (!fEl || !wEl) return;
+  const v = parseAmount(convNtwVal);
+  if (v === null) { fEl.textContent = "—"; wEl.textContent = t().ntwEmpty; return; }
+  fEl.textContent = num(formatBD(v, 2));
+  wEl.textContent = numberToWordsBD(v);
+}
+function updateFx() {
+  const rEl = $("#fx-result"), rateEl = $("#fx-rate"), metaEl = $("#fx-meta");
+  if (!rEl) return;
+  const L = t(), v = parseAmount(convAmtVal);
+  if (!fxData) { if (metaEl) metaEl.textContent = L.fxLoading; rEl.textContent = "—"; if (rateEl) rateEl.textContent = ""; return; }
+  const rate = fxData.rates[convTo] / fxData.rates[convFrom];
+  if (rateEl) rateEl.textContent = `${L.rate}: 1 ${convFrom} = ${formatRate(rate)} ${convTo}`;
+  if (metaEl) metaEl.textContent = fxData.source === "live" ? `${L.fxUpdated}: ${fxData.time}` : L.approxRate;
+  if (v === null) { rEl.textContent = "—"; return; }
+  const out = fxConvert(v, convFrom, convTo, fxData.rates);
+  rEl.textContent = `${convTo} ${out.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+function bindConverter() {
+  $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
+  const ni = $("#ntw-input");
+  ni.addEventListener("input", () => { convNtwVal = ni.value; updateNtw(); });
+  updateNtw();
+  $("#ntw-copy").onclick = async () => {
+    const w = $("#ntw-words").textContent;
+    if (!w || w === t().ntwEmpty) return;
+    let done = false;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(w); done = true; } } catch { /* fall back below */ }
+    if (!done) {
+      const ta = document.createElement("textarea");
+      ta.value = w; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch { /* best effort */ }
+      ta.remove();
+    }
+    toast(t().copied);
+  };
+  const amt = $("#fx-amt"), from = $("#fx-from"), to = $("#fx-to");
+  amt.addEventListener("input", () => { convAmtVal = amt.value; updateFx(); });
+  from.addEventListener("change", () => { convFrom = from.value; updateFx(); });
+  to.addEventListener("change", () => { convTo = to.value; updateFx(); });
+  $("#fx-swap").onclick = () => { const tmp = convFrom; convFrom = convTo; convTo = tmp; from.value = convFrom; to.value = convTo; updateFx(); };
+  updateFx();
+  ensureFxRates().then(() => updateFx());
+}
 
 /* ================= insights charts (Dec 2) =================
    Vanilla SVG replicas of the artifact's Recharts charts, fed by the
@@ -1360,7 +1554,7 @@ function animateCounts() {
 }
 function staggerCards() {
   if (reducedMotion()) return;
-  const cards = document.querySelectorAll("main .modcard, main .mcard, main .g-legal .card, main .month-tile, main .statcard, main .chartcard");
+  const cards = document.querySelectorAll("main .modcard, main .mcard, main .g-legal .card, main .month-tile, main .statcard, main .chartcard, main .conv-card");
   cards.forEach((el, i) => { el.classList.add("card-in"); el.style.animationDelay = Math.min(i * 45, 315) + "ms"; });
 }
 /* FLIP glide for a meeting card landing in the Done section. Best-effort and
@@ -1514,7 +1708,7 @@ async function render() {
     return;
   }
   if (!state.profile) { try { await loadAll(); } catch { return; } }
-  const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings] };
+  const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], converter: [converterView, bindConverter], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings] };
   const [view, bind] = views[state.view] || views.dashboard;
   const animate = lastView !== state.view; lastView = state.view;
   shell(view(), animate); bind();
