@@ -124,6 +124,23 @@ main{width:100%;padding:18px 28px 56px}
 .sky-stars span{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.8)}
 .sky-glow{position:absolute;bottom:-32%;width:56%;height:78%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,166,77,.85),rgba(255,166,77,0) 72%);opacity:0}
 .sky-body{position:absolute;width:42px;height:42px;border-radius:50%;transform:translate(-50%,-50%);transition:left 1s linear,top 1s linear;opacity:0}
+/* soft clouds drifting across the sky card (transform-only animation).
+   Colour + opacity come from the same sky-phase logic as the gradient:
+   applySkyScene sets --cloud / --cloud-op every second (bright white by
+   day, warm at sunrise/sunset, faint at night). The scene layer sits at
+   z-index 0, so clouds always pass BEHIND the heading and the clock. */
+.sky-clouds{position:absolute;inset:0;opacity:var(--cloud-op,.85);transition:opacity 1s linear}
+.cloud{position:absolute;left:0;border-radius:999px;background:var(--cloud,#fff);filter:blur(1px);animation:cloudDrift linear infinite;will-change:transform}
+.cloud::before,.cloud::after{content:"";position:absolute;border-radius:50%;background:inherit}
+.cloud::before{width:52%;height:185%;left:16%;top:-92%}
+.cloud::after{width:36%;height:128%;right:15%;top:-52%}
+@keyframes cloudDrift{0%{transform:translateX(-180px) translateY(0)}50%{transform:translateX(50vw) translateY(4px)}100%{transform:translateX(105vw) translateY(0)}}
+.cloud.c1{top:14%;width:120px;height:30px;opacity:.95;animation-duration:125s;animation-delay:-18s}
+.cloud.c2{top:36%;width:84px;height:22px;opacity:.7;animation-duration:90s;animation-delay:-54s}
+.cloud.c3{top:60%;width:150px;height:36px;opacity:.85;animation-duration:155s;animation-delay:-98s}
+.cloud.c4{top:24%;width:64px;height:17px;opacity:.55;animation-duration:72s;animation-delay:-36s}
+.cloud.c5{top:74%;width:96px;height:24px;opacity:.6;animation-duration:108s;animation-delay:-72s}
+@media (prefers-reduced-motion: reduce){.cloud{animation:none}}
 /* the clock keeps its own semi-opaque pill so its digits stay readable in
    every sky phase: light glass by day, dark glass at night/sunset */
 .dash-clock{position:relative;z-index:1;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.65);border-radius:14px;box-shadow:0 1px 4px rgba(16,24,40,.10);padding:8px 16px 9px;flex:none;max-width:100%;text-align:right;color:#16213a;transition:background .8s linear,color .8s linear,border-color .8s linear}
@@ -270,6 +287,14 @@ aside.todo{width:360px;flex:none}
 .conv-filelist{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .conv-filelist:empty{margin-top:0}
 .conv-fileitem{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:11px;padding:8px 10px;background:var(--surface)}
+.conv-grip{display:flex;align-items:center;justify-content:center;width:22px;height:40px;margin:-4px -3px -4px -5px;color:var(--muted);cursor:grab;flex:none;border-radius:7px}
+.conv-grip:hover{color:var(--text);background:var(--surface2)}
+.conv-grip:active{cursor:grabbing}
+.conv-grip .ic{width:16px;height:16px;pointer-events:none}
+.conv-fileitem.dragging{opacity:.45}
+.conv-fileitem.drop-before{box-shadow:0 -2px 0 0 var(--accent)}
+.conv-fileitem.drop-after{box-shadow:0 2px 0 0 var(--accent)}
+.conv-listhint{margin-top:10px}
 .conv-thumb{width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none;background:var(--surface2)}
 .conv-fileic{width:40px;height:40px;border-radius:8px;background:var(--surface2);color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none}
 .conv-fileic .ic{width:18px;height:18px}
@@ -426,4 +451,127 @@ details.exportmenu[open ] .dropdown{animation:popIn .14s ease-out;transform-orig
 /* users who prefer reduced motion get none of the above */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+
+/* ============ polish pass (Dec 2): maximum CSS beautification ============
+   A purely visual layer over the existing design — same layout, content,
+   colours, fonts and status colours; exports untouched. Animations are
+   transform/opacity only, one-shot, and never delay an action. */
+
+/* --- micro-details: accent-tinted selection + slim scrollbars --- */
+::selection{background:color-mix(in srgb, var(--accent) 26%, transparent)}
+html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb, var(--muted) 45%, transparent) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb, var(--muted) 38%, transparent);border-radius:99px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb, var(--muted) 62%, transparent)}
+.sidebar{scrollbar-width:thin}
+a:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* --- theme switching: main surfaces ease between light/dark + accents ---
+   (cards keep transform/box-shadow in the same list so hover lift and the
+   Mark Done FLIP glide keep working exactly as before) */
+body,.sidebar,.mobilebar,.dropdown,.toolgroup,.conv-resultbox,.langswitch{transition:background-color .3s ease,border-color .3s ease,color .3s ease}
+.sidebar{transition:background-color .3s ease,border-color .3s ease,color .3s ease,transform .25s ease}
+.card,.modcard,.mcard,.statcard,.chartcard,.month-tile,.conv-fileitem{transition:background-color .3s ease,border-color .25s ease,transform .2s ease,box-shadow .2s ease}
+
+/* --- inputs: animated focus ring + gentle hover border --- */
+input,select,textarea{transition:border-color .18s ease,box-shadow .22s ease,background-color .25s ease}
+@media (hover:hover) and (pointer:fine){
+  input:hover:not(:focus),select:hover:not(:focus),textarea:hover:not(:focus){border-color:color-mix(in srgb, var(--muted) 55%, var(--border))}
+}
+
+/* --- primary buttons: shine sweep + soft shadow lift on hover --- */
+.btn{position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);transform:translateX(-130%);transition:transform .55s ease;pointer-events:none}
+.btn:hover{box-shadow:0 6px 16px -6px color-mix(in srgb, var(--accent) 55%, transparent)}
+.btn:hover::after{transform:translateX(130%)}
+.btn.ghost::after{display:none}
+.btn.ghost:hover{box-shadow:0 4px 12px -6px rgba(16,24,40,.25)}
+.btn.danger:hover{box-shadow:0 6px 16px -6px rgba(220,38,38,.5)}
+.donebtn{position:relative;overflow:hidden}
+.donebtn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.30) 50%,transparent 58%);transform:translateX(-130%);transition:transform .55s ease;pointer-events:none}
+.donebtn:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.10),0 6px 16px -6px rgba(21,154,73,.55)}
+.donebtn:hover::after{transform:translateX(130%)}
+/* icon buttons: gentle accent bloom */
+.iconbtn,.dlbtn,.conv-iconbtn,.conv-swapbtn{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .12s ease,box-shadow .18s ease}
+@media (hover:hover) and (pointer:fine){
+  .iconbtn:hover,.dlbtn:hover{box-shadow:0 0 0 5px var(--accent-soft)}
+}
+.iconbtn:active,.dlbtn:active,.conv-swapbtn:active{transform:scale(.94)}
+
+/* --- cards: richer hover lift + accent-tinted border + press-down --- */
+@media (hover:hover) and (pointer:fine){
+  .modcard:hover,.mcard:hover,.g-legal .card:hover,.month-tile:hover{border-color:color-mix(in srgb, var(--accent) 55%, var(--border))}
+  .statcard,.chartcard{transition:background-color .3s ease,border-color .25s ease,transform .2s ease,box-shadow .2s ease}
+  .statcard:hover,.chartcard:hover{transform:translateY(-2px);border-color:color-mix(in srgb, var(--accent) 55%, var(--border));box-shadow:0 2px 4px rgba(16,24,40,.05),0 16px 32px -12px rgba(16,24,40,.20)}
+  :root[data-theme="dark"] .statcard:hover,:root[data-theme="dark"] .chartcard:hover{box-shadow:0 2px 4px rgba(0,0,0,.35),0 16px 32px -12px rgba(0,0,0,.6)}
+  .modcard:active,.mcard:active,.statcard:active,.chartcard:active{transform:translateY(0) scale(.995)}
+  .profile-chip:hover{box-shadow:0 4px 12px -6px rgba(16,24,40,.18)}
+  /* list rows share the card family: to-do rows tint, file rows lift */
+  .todo-item{border-radius:8px;transition:background-color .18s ease}
+  .todo-item:hover{background:var(--surface2)}
+  .conv-fileitem:hover:not(.drop-before):not(.drop-after){border-color:color-mix(in srgb, var(--accent) 40%, var(--border));box-shadow:0 4px 12px -6px rgba(16,24,40,.14)}
+}
+
+/* --- sidebar nav: hover slide + growing accent indicator --- */
+.sb-nav button::before{content:"";position:absolute;left:0;top:50%;width:3px;height:20px;border-radius:99px;background:var(--accent);opacity:0;transform:translateY(-50%) scaleY(.35);transition:opacity .2s ease,transform .2s ease}
+@media (hover:hover) and (pointer:fine){
+  .sb-nav button:hover{transform:translateX(3px)}
+  .sb-nav button:hover::before{opacity:.45;transform:translateY(-50%) scaleY(.65)}
+}
+.sb-nav button.on::before{opacity:1;transform:translateY(-50%) scaleY(1)}
+
+/* --- charts: donut sweeps in, yearly bars grow with a JS-set stagger --- */
+.donut-svg{transform-origin:50% 50%;animation:donutIn .65s cubic-bezier(.22,.9,.28,1) both}
+@keyframes donutIn{from{opacity:0;transform:rotate(-28deg) scale(.93)}to{opacity:1;transform:rotate(0deg) scale(1)}}
+.chart-bar{transform-box:fill-box;transform-origin:50% 100%;animation:barGrow .55s cubic-bezier(.22,.9,.28,1) both}
+@keyframes barGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.chart-line{animation:lineIn .6s ease-out both}
+@keyframes lineIn{from{opacity:0}to{opacity:1}}
+
+/* --- login: gentler card entrance + one soft sheen pass on the logo --- */
+.logincard{animation:fadeUp .45s cubic-bezier(.22,.9,.28,1) both}
+.logo-mark{background:linear-gradient(135deg,var(--accent2),var(--accent) 62%);box-shadow:0 6px 16px -6px color-mix(in srgb, var(--accent) 60%, transparent)}
+.login-logo .logo-mark{position:relative;overflow:hidden}
+.login-logo .logo-mark::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 48%,transparent 62%);transform:translateX(-130%);animation:logoSheen 1.6s ease .35s both;pointer-events:none}
+@keyframes logoSheen{to{transform:translateX(130%)}}
+
+/* --- menus/dialogs: slightly springier pop --- */
+.dropdown{animation:popIn .18s cubic-bezier(.22,.9,.28,1)}
+.view-in{animation:viewIn .28s cubic-bezier(.22,.9,.28,1)}
+
+/* reduced motion: none of the polish animations run (the global guard
+   above already collapses durations; this removes the chart/logo ones
+   outright, including their JS-set delays) */
+@media (prefers-reduced-motion: reduce){
+  .donut-svg,.chart-bar,.chart-line,.login-logo .logo-mark::after{animation:none !important}
+  .btn::after,.donebtn::after{display:none}
+}
+
+/* ============ spotlight (Dec 2): cursor-tracking glow on cards ============
+   A radial-gradient BACKGROUND layer whose centre follows the pointer via
+   the --mx/--my custom properties (written directly onto the hovered card
+   by initSpotlight() in index.html — no re-render, no state). Because the
+   glow is a background, it always paints above the card surface but below
+   the card's text/content, and it needs no extra element or pointer-events
+   handling. Strength is driven by --spot, which eases 0 -> 0.15 on hover:
+   at full hover the gradient's centre stop is the accent colour tint at
+   15% total, fading radially to transparent at the 70% stop as a
+   gradient normally does. (Set to 15% total at the user's request on
+   Dec 2, replacing the earlier subtle 10%.) The hue is a soft accent tint (accent mixed toward white)
+   so it reads as light, not paint. Fine pointers only; removed entirely
+   under reduced motion. */
+@property --spot{syntax:"<number>";inherits:false;initial-value:0}
+@media (hover:hover) and (pointer:fine){
+  .modcard,.mcard,.statcard,.chartcard,.g-legal .card{
+    --spot:0;--mx:50%;--my:50%;
+    --spotcolor:color-mix(in srgb, var(--accent) 55%, #fff);
+    background-image:radial-gradient(520px circle at var(--mx) var(--my), color-mix(in srgb, var(--spotcolor) calc(var(--spot)*100%), transparent), transparent 70%);
+    transition:background-color .3s ease,border-color .25s ease,transform .2s ease,box-shadow .2s ease,--spot .35s ease;
+  }
+  .modcard:hover,.mcard:hover,.statcard:hover,.chartcard:hover,.g-legal .card:hover{--spot:.15}
+}
+@media (prefers-reduced-motion: reduce){
+  .modcard,.mcard,.statcard,.chartcard,.g-legal .card{background-image:none}
 }

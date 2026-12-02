@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-6">
+<link rel="stylesheet" href="/style.css?v=dec2-10">
 </head>
 <body>
 <div id="app"></div>
@@ -80,7 +80,7 @@ const T = {
     fxTitle:"মুদ্রা রূপান্তর (Currency Convert)", fxAmtLabel:"পরিমাণ", fxAmtPh:"যেমন: 100", from:"থেকে (From)", to:"তে (To)", swap:"From ও To মুদ্রা অদলবদল করুন", rate:"হার", fxUpdated:"রেট নেওয়া হয়েছে", approxRate:"আনুমানিক / অফলাইন হার (Live হার পাওয়া যায়নি)", fxLoading:"লাইভ হার লোড হচ্ছে…", resultLbl:"রূপান্তরিত পরিমাণ", fxEmpty:"পরিমাণ লিখলেই রূপান্তরিত মান এখানে দেখা যাবে।", liveRateNote:"লাইভ রেট (open.er-api.com)",
     imgPdfTitle:"ছবি থেকে PDF (Image to PDF)", imgPdfPick:"ছবি বেছে নিন", imgPdfHint:"JPG, PNG বা WebP ছবি — এখানে Drag & Drop-ও করা যাবে", imgPdfEmpty:"এখনো কোনো ছবি বেছে নেওয়া হয়নি।", imgPdfCreate:"PDF তৈরি করুন",
     mergePdfTitle:"PDF মার্জ (Merge PDF)", mergePdfPick:"PDF ফাইল বেছে নিন", mergePdfHint:"একাধিক PDF ফাইল — এখানে Drag & Drop-ও করা যাবে", mergePdfEmpty:"এখনো কোনো PDF ফাইল বেছে নেওয়া হয়নি।", mergePdfNeedTwo:"মার্জ করতে অন্তত ২টি PDF ফাইল যোগ করুন।", mergePdfBtn:"PDF মার্জ করুন",
-    pdfLocalNote:"সব কাজ আপনার Browser-এর ভেতরেই হয় — ফাইল কোথাও আপলোড হয় না।", pdfMoveUp:"উপরে নিন", pdfMoveDown:"নিচে নিন", pdfRemove:"সরান", pdfWorking:"কাজ চলছে…", pdfLibErr:"PDF লাইব্রেরি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", pdfFail:"কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।", pdfReady:"তৈরি — ডাউনলোড শুরু হয়েছে",
+    pdfLocalNote:"সব কাজ আপনার Browser-এর ভেতরেই হয় — ফাইল কোথাও আপলোড হয় না।", pdfDrag:"টেনে সাজান", pdfSortHint:"বাম পাশের হ্যান্ডল ধরে টেনে সাজান, অথবা ↑ ↓ বোতাম দিয়ে সরান।", pdfMoveUp:"উপরে নিন", pdfMoveDown:"নিচে নিন", pdfRemove:"সরান", pdfWorking:"কাজ চলছে…", pdfLibErr:"PDF লাইব্রেরি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", pdfFail:"কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।", pdfReady:"তৈরি — ডাউনলোড শুরু হয়েছে",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"পোস্টার — PNG",
     markDone:"Done করুন", markPending:"Pending করুন", dateNotes:"তারিখ / নোট", saveBtn:"সেভ করুন", notesPh:"নোট লিখুন...",
     prev:"আগের", next:"পরের", searchPh:"ডিপার্টমেন্টের নাম লিখে খুঁজুন...",
@@ -126,7 +126,7 @@ const T = {
     fxTitle:"Currency Convert", fxAmtLabel:"Amount", fxAmtPh:"e.g. 100", from:"From", to:"To", swap:"Swap the From and To currencies", rate:"Rate", fxUpdated:"Rate fetched", approxRate:"Approximate / offline rate (live rate unavailable)", fxLoading:"Loading live rates…", resultLbl:"Converted amount", fxEmpty:"Type an amount and the converted value will appear here.", liveRateNote:"Live rate (open.er-api.com)",
     imgPdfTitle:"Image to PDF", imgPdfPick:"Choose images", imgPdfHint:"JPG, PNG or WebP images — drag & drop works here too", imgPdfEmpty:"No images chosen yet.", imgPdfCreate:"Create PDF",
     mergePdfTitle:"Merge PDF", mergePdfPick:"Choose PDF files", mergePdfHint:"Multiple PDF files — drag & drop works here too", mergePdfEmpty:"No PDF files chosen yet.", mergePdfNeedTwo:"Add at least 2 PDF files to merge.", mergePdfBtn:"Merge PDF",
-    pdfLocalNote:"Everything runs inside your browser — your files are never uploaded anywhere.", pdfMoveUp:"Move up", pdfMoveDown:"Move down", pdfRemove:"Remove", pdfWorking:"Working…", pdfLibErr:"Could not load the PDF library — check your internet connection and try again.", pdfFail:"Something went wrong — please try again.", pdfReady:"Ready — download started",
+    pdfLocalNote:"Everything runs inside your browser — your files are never uploaded anywhere.", pdfDrag:"Drag to sort", pdfSortHint:"Drag by the handle on the left to sort, or use the ↑ ↓ buttons.", pdfMoveUp:"Move up", pdfMoveDown:"Move down", pdfRemove:"Remove", pdfWorking:"Working…", pdfLibErr:"Could not load the PDF library — check your internet connection and try again.", pdfFail:"Something went wrong — please try again.", pdfReady:"Ready — download started",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"Poster — PNG",
     markDone:"Mark Done", markPending:"Back to Pending", dateNotes:"Date / Note", saveBtn:"Save", notesPh:"Write a note...",
     prev:"Prev", next:"Next", searchPh:"Search by department name...",
@@ -307,6 +307,7 @@ const ICON = {
   image: ic('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>'),
   layers: ic('<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>'),
   chevU: ic('<path d="m18 15-6-6-6 6"/>'),
+  grip: ic('<circle cx="9" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.6" fill="currentColor" stroke="none"/>'),
   x: ic('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
   plus: ic('<path d="M12 5v14M5 12h14"/>'),
   undo: ic('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>'),
@@ -479,6 +480,7 @@ function dashboardView() {
       <div class="sky-stars">${skyStars}</div>
       <div class="sky-glow"></div>
       <div class="sky-body" id="dash-sky-body"></div>
+      <div class="sky-clouds"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="cloud c4"></span><span class="cloud c5"></span></div>
     </div>
     <h1>${L.dashTitle}</h1>
     <div class="dash-clock">
@@ -785,6 +787,7 @@ function imgToolHTML() {
         <label class="btn conv-pickbtn">${ICON.plus} ${L.imgPdfPick}<input type="file" id="img-files" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden></label>
       </div>
       <ul class="conv-filelist" id="img-list"></ul>
+      <p class="conv-hint conv-listhint" id="img-listhint" hidden>${L.pdfSortHint}</p>
       <p class="conv-hint conv-hint-sp" id="img-empty">${L.imgPdfEmpty}</p>
       <button class="btn conv-action" id="img-create" type="button" disabled>${ICON.fileText} ${L.imgPdfCreate}</button>
       <p class="conv-err" id="img-err" hidden></p>
@@ -798,6 +801,7 @@ function mergeToolHTML() {
         <label class="btn conv-pickbtn">${ICON.plus} ${L.mergePdfPick}<input type="file" id="pdf-files" accept="application/pdf,.pdf" multiple hidden></label>
       </div>
       <ul class="conv-filelist" id="pdf-list"></ul>
+      <p class="conv-hint conv-listhint" id="pdf-listhint" hidden>${L.pdfSortHint}</p>
       <p class="conv-hint conv-hint-sp" id="pdf-empty">${L.mergePdfEmpty}</p>
       <p class="conv-hint conv-hint-sp conv-hint-warn" id="pdf-needtwo" hidden>${L.mergePdfNeedTwo}</p>
       <button class="btn conv-action" id="pdf-merge" type="button" disabled>${ICON.layers} ${L.mergePdfBtn}</button>
@@ -942,13 +946,26 @@ function moveItemInList(arr, i, dir) {
   const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
   return true;
 }
+/* Drag-to-sort: move the item at `from` so it lands immediately
+   before (before=true) or after (before=false) the item at `to`.
+   Returns true when the order actually changed. The drop handler
+   calls this same function, so tests can exercise the real path. */
+function dragReorder(arr, from, to, before) {
+  if (from < 0 || to < 0 || from >= arr.length || to >= arr.length) return false;
+  let insert = to + (before ? 0 : 1);
+  const it = arr.splice(from, 1)[0];
+  if (from < insert) insert--;
+  if (insert === from) { arr.splice(from, 0, it); return false; }
+  arr.splice(insert, 0, it);
+  return true;
+}
 function fileItemHTML(kind, item, i, total) {
   const L = t();
   const up = kind + "-up", down = kind + "-down", del = kind + "-del";
   const lead = kind === "img"
     ? (item.thumb ? `<img class="conv-thumb" src="${item.thumb}" alt="">` : `<span class="conv-fileic">${ICON.image}</span>`)
     : `<span class="conv-fileic">${ICON.fileText}</span>`;
-  return `<li class="conv-fileitem">${lead}
+  return `<li class="conv-fileitem" data-idx="${i}"><span class="conv-grip" draggable="true" data-grip="${i}" role="button" aria-label="${L.pdfDrag}" title="${L.pdfDrag}">${ICON.grip}</span>${lead}
     <span class="conv-filemeta"><span class="conv-filename">${esc(item.file.name)}</span><span class="conv-filesize">${fmtBytes(item.file.size)}</span></span>
     <span class="conv-filebtns">
       <button type="button" class="conv-iconbtn" data-${up}="${i}" aria-label="${L.pdfMoveUp}" title="${L.pdfMoveUp}" ${i === 0 ? "disabled" : ""}>${ICON.chevU}</button>
@@ -960,6 +977,8 @@ function renderImgList() {
   const ul = $("#img-list");
   if (!ul) return;
   ul.innerHTML = imgItems.map((it, i) => fileItemHTML("img", it, i, imgItems.length)).join("");
+  const lh = $("#img-listhint");
+  if (lh) lh.hidden = imgItems.length < 2;
   const empty = $("#img-empty");
   if (empty) empty.hidden = imgItems.length > 0;
   const btn = $("#img-create");
@@ -969,6 +988,8 @@ function renderPdfList() {
   const ul = $("#pdf-list");
   if (!ul) return;
   ul.innerHTML = pdfItems.map((it, i) => fileItemHTML("pdf", it, i, pdfItems.length)).join("");
+  const lh = $("#pdf-listhint");
+  if (lh) lh.hidden = pdfItems.length < 2;
   const empty = $("#pdf-empty");
   if (empty) empty.hidden = pdfItems.length > 0;
   const need = $("#pdf-needtwo");
@@ -1089,6 +1110,54 @@ function bindPdfTools() {
       else if (b.dataset[kind + "Down"] !== undefined) { if (moveItemInList(arr, +b.dataset[kind + "Down"], 1)) render(); }
       else if (b.dataset[kind + "Del"] !== undefined) { arr.splice(+b.dataset[kind + "Del"], 1); render(); }
     });
+    // Drag-to-sort via the left grip handle (HTML5 drag events; the
+    // drag only starts from the handle, so buttons/text stay usable).
+    let dragFrom = null;
+    const clearMarks = () => ul.querySelectorAll(".drop-before,.drop-after,.dragging").forEach(el => el.classList.remove("drop-before", "drop-after", "dragging"));
+    const posOf = (e, li) => {
+      const r = li.getBoundingClientRect();
+      const y = typeof e.clientY === "number" ? e.clientY : r.top - 1;
+      return { idx: +li.dataset.idx, before: y < r.top + r.height / 2 };
+    };
+    ul.addEventListener("dragstart", e => {
+      const g = e.target.closest ? e.target.closest("[data-grip]") : null;
+      if (!g) return;
+      const li = g.closest("li.conv-fileitem");
+      if (!li) return;
+      dragFrom = +li.dataset.idx;
+      li.classList.add("dragging");
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        try { e.dataTransfer.setData("text/plain", String(dragFrom)); } catch { /* some environments */ }
+      }
+    });
+    ul.addEventListener("dragover", e => {
+      if (dragFrom === null) return;
+      const li = e.target.closest ? e.target.closest("li.conv-fileitem") : null;
+      if (!li) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+      const p = posOf(e, li);
+      ul.querySelectorAll(".drop-before,.drop-after").forEach(el => { if (el !== li) el.classList.remove("drop-before", "drop-after"); });
+      li.classList.toggle("drop-before", p.before);
+      li.classList.toggle("drop-after", !p.before);
+    });
+    ul.addEventListener("dragleave", e => {
+      const li = e.target.closest ? e.target.closest("li.conv-fileitem") : null;
+      if (li && !li.contains(e.relatedTarget)) li.classList.remove("drop-before", "drop-after");
+    });
+    ul.addEventListener("drop", e => {
+      if (dragFrom === null) return;
+      e.preventDefault();
+      const li = e.target.closest ? e.target.closest("li.conv-fileitem") : null;
+      const from = dragFrom;
+      dragFrom = null;
+      if (!li) { clearMarks(); return; }
+      const p = posOf(e, li);
+      clearMarks();
+      if (dragReorder(arr, from, p.idx, p.before)) render();
+    });
+    ul.addEventListener("dragend", () => { dragFrom = null; clearMarks(); });
   };
   wireList("img-list", imgItems, renderImgList);
   wireList("pdf-list", pdfItems, renderPdfList);
@@ -1181,10 +1250,10 @@ function yearlyCard() {
       const dh = (d.done / maxV) * plotH, ph = (d.pending / maxV) * plotH;
       const sel = d.month === state.month + 1;
       let bars = "";
-      if (d.pending > 0) bars += `<path d="${rTop(x, base - dh - ph, bw, ph, 5)}" fill="${CHART_PENDING}" opacity="0.82"/>`;
+      if (d.pending > 0) bars += `<path class="chart-bar" d="${rTop(x, base - dh - ph, bw, ph, 5)}" fill="${CHART_PENDING}" opacity="0.82"/>`;
       if (d.done > 0) bars += d.pending > 0
-        ? `<rect x="${x}" y="${base - dh}" width="${bw}" height="${dh}" fill="${CHART_DONE}" ${sel ? `stroke="${CHART_ACCENT}" stroke-width="1.5"` : ""}/>`
-        : `<path d="${rTop(x, base - dh, bw, dh, 5)}" fill="${CHART_DONE}" ${sel ? `stroke="${CHART_ACCENT}" stroke-width="1.5"` : ""}/>`;
+        ? `<rect class="chart-bar" x="${x}" y="${base - dh}" width="${bw}" height="${dh}" fill="${CHART_DONE}" ${sel ? `stroke="${CHART_ACCENT}" stroke-width="1.5"` : ""}/>`
+        : `<path class="chart-bar" d="${rTop(x, base - dh, bw, dh, 5)}" fill="${CHART_DONE}" ${sel ? `stroke="${CHART_ACCENT}" stroke-width="1.5"` : ""}/>`;
       body += `<g class="chart-hit" data-chart-month="${d.month}" tabindex="0" role="button" aria-label="${MONTHS[state.lang][i]} ${num(state.year)}: ${L.done} ${num(d.done)}, ${L.pending} ${num(d.pending)}">
         <rect x="${padL + band * i}" y="${padT}" width="${band}" height="${plotH}" fill="transparent"/>${bars}
         <text x="${cx}" y="${H - 8}" class="chart-tick month" text-anchor="middle">${MONTHS_SHORT[state.lang][i]}</text></g>`;
@@ -1201,7 +1270,7 @@ function yearlyCard() {
       line += ` C${x1 + (x2 - x0) / 6},${y1 + (y2 - y0) / 6} ${x2 - (x3 - x1) / 6},${y2 - (y3 - y1) / 6} ${x2},${y2}`;
     }
     body = `<defs><linearGradient id="odwTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${CHART_ACCENT}" stop-opacity="0.32"/><stop offset="100%" stop-color="${CHART_ACCENT}" stop-opacity="0.03"/></linearGradient></defs>
-      <path d="${line} L${pts[pts.length - 1][0]},${base} L${pts[0][0]},${base} Z" fill="url(#odwTrendFill)"/><path d="${line}" fill="none" stroke="${CHART_ACCENT}" stroke-width="2.5"/>`;
+      <path d="${line} L${pts[pts.length - 1][0]},${base} L${pts[0][0]},${base} Z" fill="url(#odwTrendFill)"/><path class="chart-line" d="${line}" fill="none" stroke="${CHART_ACCENT}" stroke-width="2.5"/>`;
     data.forEach((d, i) => {
       const sel = d.month === state.month + 1;
       body += `<g class="chart-hit" data-chart-month="${d.month}" tabindex="0" role="button" aria-label="${MONTHS[state.lang][i]} ${num(state.year)}: ${L.done} ${num(d.done)}, ${L.pending} ${num(d.pending)}, ${num(d.pct)}%">
@@ -1954,9 +2023,36 @@ function animateCounts() {
     requestAnimationFrame(step);
   });
 }
+/* polish pass: stagger the yearly chart bars' grow-in (delays only — the
+   CSS animation itself lives in style.css; skipped under reduced motion,
+   and purely decorative, so it never delays data or interaction) */
+function animateCharts() {
+  if (reducedMotion()) return;
+  document.querySelectorAll(".yearly-svg .chart-bar").forEach((el, i) => { el.style.animationDelay = Math.min(i * 35, 385) + "ms"; });
+}
+/* spotlight: ONE delegated pointermove listener moves the card glow (see
+   the spotlight section in style.css) by writing --mx/--my straight onto
+   the hovered card element — no re-render, no state, no layout work.
+   Installed once (self-guarding, so render() may call it every time);
+   fine pointers only, and never under reduced motion. */
+function initSpotlight() {
+  if (window._odwSpotlight) return;
+  if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (reducedMotion()) return;
+  window._odwSpotlight = true;
+  document.addEventListener("pointermove", (e) => {
+    const t = e.target;
+    if (!t || typeof t.closest !== "function") return;
+    const card = t.closest(".modcard, .mcard, .statcard, .chartcard, .g-legal .card");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    card.style.setProperty("--my", (e.clientY - r.top) + "px");
+  }, { passive: true });
+}
 function staggerCards() {
   if (reducedMotion()) return;
-  const cards = document.querySelectorAll("main .modcard, main .mcard, main .g-legal .card, main .month-tile, main .statcard, main .chartcard, main .conv-card");
+  const cards = document.querySelectorAll("main .dash-head, main .modcard, main .mcard, main .g-legal .card, main .month-tile, main .statcard, main .chartcard, main .conv-card");
   cards.forEach((el, i) => { el.classList.add("card-in"); el.style.animationDelay = Math.min(i * 45, 315) + "ms"; });
 }
 /* FLIP glide for a meeting card landing in the Done section. Best-effort and
@@ -1994,18 +2090,18 @@ const dhaka24Fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", ho
    (night arc). The scene is time-driven, NOT theme-driven — it looks the
    same in every accent theme and in light/dark site mode. */
 const SKY_KEYS = [
-  // [hour, skyTop, skyMid, skyBottom, starOpacity, lightTextFactor]
-  [0.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1],
-  [5.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1],
-  [5.90, "#3a4476", "#b26a86", "#ffab6e", 0.30, 0.55],
-  [6.75, "#79aede", "#bcd9f5", "#eef6fd", 0.00, 0],
-  [11.00, "#63aef0", "#a9d5f8", "#f0f9ff", 0.00, 0],
-  [15.00, "#6faddd", "#c2dcf2", "#fdf0da", 0.00, 0],
-  [17.25, "#7d9cc4", "#e9b57f", "#ffdca3", 0.05, 0],
-  [18.05, "#453a68", "#cf6a4a", "#ff9a52", 0.25, 0.8],
-  [18.75, "#101736", "#262452", "#46345f", 0.75, 1],
-  [21.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1],
-  [24.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1],
+  // [hour, skyTop, skyMid, skyBottom, starOpacity, lightTextFactor, cloudColor, cloudOpacity]
+  [0.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
+  [5.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
+  [5.90, "#3a4476", "#b26a86", "#ffab6e", 0.30, 0.55, "#ffb98a", 0.50],
+  [6.75, "#79aede", "#bcd9f5", "#eef6fd", 0.00, 0, "#ffffff", 0.85],
+  [11.00, "#63aef0", "#a9d5f8", "#f0f9ff", 0.00, 0, "#ffffff", 0.90],
+  [15.00, "#6faddd", "#c2dcf2", "#fdf0da", 0.00, 0, "#fff6e8", 0.85],
+  [17.25, "#7d9cc4", "#e9b57f", "#ffdca3", 0.05, 0, "#ffd9a8", 0.70],
+  [18.05, "#453a68", "#cf6a4a", "#ff9a52", 0.25, 0.8, "#ff9e6e", 0.55],
+  [18.75, "#101736", "#262452", "#46345f", 0.75, 1, "#7e6a9e", 0.30],
+  [21.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
+  [24.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
 ];
 function skyHexLerp(a, b, f) {
   const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
@@ -2044,7 +2140,8 @@ function skySceneAt(t) {
   // warm horizon glow, strongest while the sun is low
   const glow = body.kind === "sun" ? Math.max(0, Math.min(0.55, (0.5 - (body.elev || 0)) * 1.1)) : 0;
   return { top: skyHexLerp(a[1], b[1], f), mid: skyHexLerp(a[2], b[2], f), bot: skyHexLerp(a[3], b[3], f),
-           stars: mix(4), light: mix(5), glow, body };
+           stars: mix(4), light: mix(5), glow, body,
+           cloud: skyHexLerp(a[6], b[6], f), cloudOp: mix(7) };
 }
 function applySkyScene(t) {
   const card = document.getElementById("dash-sky");
@@ -2054,6 +2151,8 @@ function applySkyScene(t) {
   card.style.setProperty("--sky-mid", s.mid);
   card.style.setProperty("--sky-bot", s.bot);
   card.style.setProperty("--star-op", s.stars.toFixed(3));
+  card.style.setProperty("--cloud", s.cloud);
+  card.style.setProperty("--cloud-op", s.cloudOp.toFixed(3));
   card.classList.toggle("sky-dark", s.light >= 0.5);
   const bodyEl = document.getElementById("dash-sky-body");
   if (bodyEl) {
@@ -2118,6 +2217,8 @@ async function render() {
   syncClock();
   animateProgress();
   animateCounts();
+  animateCharts();
+  initSpotlight();
   if (animate) staggerCards();
   // one-shot animation flags are consumed by the render above
   state._justDone = null; state._justAdded = null; state._justToggled = null;
