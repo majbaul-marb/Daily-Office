@@ -29,7 +29,7 @@ const state = {
   profile: null,
   departments: [], meetings: [], yearMeetings: [], yearCache: {}, todos: [], legal: [],
   year: new Date().getFullYear(), month: new Date().getMonth(),
-  menuOpen: false, drawerOpen: false, search: "", filter: "all", editId: null, renameId: null,
+  menuOpen: false, drawerOpen: false, search: "", filter: "all", editId: null, renameId: null, chartMode: "bars",
 };
 document.documentElement.dataset.theme = state.theme;
 document.documentElement.dataset.color = state.color;
@@ -39,6 +39,10 @@ const num = (n) => state.lang === "bn" ? String(n).replace(/\d/g, d => BN_DIGITS
 const MONTHS = {
   bn: ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"],
   en: ["January","February","March","April","May","June","July","August","September","October","November","December"],
+};
+const MONTHS_SHORT = {
+  bn: ["জানু","ফেব্রু","মার্চ","এপ্রি","মে","জুন","জুলা","আগস্ট","সেপ্টে","অক্টো","নভে","ডিসে"],
+  en: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
 };
 const T = {
   bn: { dash:"ড্যাশবোর্ড", meeting:"Monthly Meeting", legal:"Legal", depts:"ডিপার্টমেন্ট",
@@ -66,6 +70,9 @@ const T = {
     setupTitle:"Password সেট করুন", setupSub:"প্রথমবার ব্যবহারের জন্য নিজের Password সেট করুন", setupBtn:"Password সেট করুন",
     loginSub:"চালিয়ে যেতে লগ ইন করুন", pwAgain:"Password আবার লিখুন",
     badPw:"Password মেলেনি", badUser:"ইউজারনেম মেলেনি", pwMismatch:"দুটি Password মেলেনি", weakPw:"Password অন্তত ৪ অক্ষরের হতে হবে",
+    insightsTitle:"এক নজরে অগ্রগতি", insightsSub:"চার্টে হোভার বা টাচ করলে বিস্তারিত দেখা যাবে — বার চার্টে কোনো মাসে চাপ দিলে সেই মাস খুলবে",
+    donutTitle:"এই মাসের অবস্থা", yearlyTitle:"বছরের মাসভিত্তিক চার্ট", chartBars:"বার", chartTrend:"ট্রেন্ড",
+    chartTap:"মাসে চাপ দিলে বিস্তারিত খুলবে", completionRate:"সম্পন্নের হার", downloadPng:"PNG হিসেবে ডাউনলোড করুন", menuLabel:"মেনু",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"পোস্টার — PNG",
     markDone:"Done করুন", markPending:"Pending করুন", dateNotes:"তারিখ / নোট", saveBtn:"সেভ করুন", notesPh:"নোট লিখুন...",
     prev:"আগের", next:"পরের", searchPh:"ডিপার্টমেন্টের নাম লিখে খুঁজুন...",
@@ -102,6 +109,9 @@ const T = {
     setupTitle:"Set your password", setupSub:"Set your own password for first use", setupBtn:"Set password",
     loginSub:"Log in to continue", pwAgain:"Repeat password",
     badPw:"Wrong password", badUser:"Wrong username", pwMismatch:"Passwords do not match", weakPw:"Password must be at least 4 characters",
+    insightsTitle:"Progress at a glance", insightsSub:"Hover or tap the charts for details — tap a month bar to open that month",
+    donutTitle:"This month", yearlyTitle:"Year by month", chartBars:"Bars", chartTrend:"Trend",
+    chartTap:"Tap a month to open its details", completionRate:"Completion rate", downloadPng:"Download as PNG", menuLabel:"Menu",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"Poster — PNG",
     markDone:"Mark Done", markPending:"Back to Pending", dateNotes:"Date / Note", saveBtn:"Save", notesPh:"Write a note...",
     prev:"Prev", next:"Next", searchPh:"Search by department name...",
@@ -270,6 +280,9 @@ const ICON = {
   chevL: ic('<path d="m15 18-6-6 6-6"/>'),
   chevR: ic('<path d="m9 18 6-6-6-6"/>'),
   chevD: ic('<path d="m6 9 6 6 6-6"/>'),
+  pie: ic('<path d="M21 12c.552 0 1.005-.449.95-.998C21.65 6.757 18.243 3.35 13.998 3.05A1 1 0 0 0 13 4v7a1 1 0 0 0 1 1z"/><path d="M21 12v.01"/><path d="M16 13a8 8 0 0 0-1.5-3"/><path d="M21.2 15A10 10 0 1 1 17 3"/>'),
+  chartBar: ic('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v3M12 9v7M17 5v11"/>'),
+  trending: ic('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>'),
   grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'),
   menu: ic('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   user: ic('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
@@ -331,7 +344,7 @@ function shell(content, animate) {
   const avatar = p.photo ? `<img src="${p.photo}" alt="">` : initial;
   const brandTitle = state.lang === 'bn' ? "অফিস ড্যাশবোর্ড" : "Office Dashboard";
   const titles = { dashboard: L.dash, meeting: L.meeting, legal: L.legal, departments: L.depts, profile: L.myProfile, settings: L.settings };
-  const navItem = (v, icon, label) => `<button data-view="${v}" class="${state.view===v?'on':''}">${icon}<span>${label}</span></button>`;
+  const navItem = (v, icon, label) => `<button data-view="${v}" class="${state.view===v?'on':''}">${icon}<span>${label}</span>${state.view===v?'<span class="nav-dot"></span>':''}</button>`;
   const menu = (cls) => state.menuOpen ? `<div class="dropdown ${cls}">
       <button data-act="profile">${ICON.user}<span>${L.myProfile}</span></button>
       <button data-act="settings">${ICON.gear}<span>${L.settings}</span></button>
@@ -345,6 +358,7 @@ function shell(content, animate) {
         <div class="logo-mark">অ</div>
         <div><div class="htitle">${brandTitle}</div><div class="hsub">Office Daily Work Dashboard</div></div>
       </div>
+      <div class="sb-menu-label">${L.menuLabel}</div>
       <nav class="sb-nav">${navItem("dashboard", ICON.grid, L.dash)}${navItem("meeting", ICON.calendar, L.meeting)}${navItem("legal", ICON.scales, L.legal)}</nav>
       <div class="sb-foot">
         <button class="profile-chip" data-profile-btn>
@@ -368,7 +382,10 @@ function shell(content, animate) {
         </div>
       </div>
       <div class="topbar">
-        <h1 class="pagetitle">${titles[state.view] || L.dash}</h1>
+        <div>
+          <div class="crumb">${state.lang === 'bn' ? "অফিস ড্যাশবোর্ড" : "OFFICE DASHBOARD"} / ${MONTHS[state.lang][state.month]} ${num(state.year)}</div>
+          <h1 class="pagetitle">${titles[state.view] || L.dash}</h1>
+        </div>
         <div class="hspace"></div>
         <div class="topbar-lang">${langSwitch()}</div>
       </div>
@@ -465,9 +482,11 @@ function dashboardView() {
       <div style="margin-top:6px">${todos || `<p class="muted small">${L.todoEmpty}</p>`}</div>
       ${state.todos.some(x => x.done) ? `<button class="btn ghost sm mt" id="todo-clear">${L.clearDone}</button>` : ""}
     </div></aside>
-  </div>`;
+  </div>
+  ${chartsSection(true)}`;
 }
 function bindDashboard() {
+  bindCharts();
   document.querySelectorAll("[data-goto]").forEach(el => el.onclick = () => { state.view = el.dataset.goto; render(); });
   const add = async () => {
     const inp = $("#todo-input"), v = inp.value.trim(); if (!v) return;
@@ -508,6 +527,213 @@ function bindDashboard() {
       () => post("/api/todos/clear-done"),
       () => { state.todos = prev; });
   };
+}
+
+
+/* ================= insights charts (Dec 2) =================
+   Vanilla SVG replicas of the artifact's Recharts charts, fed by the
+   REAL data already loaded: state.meetings (visible month) for the
+   donut and state.yearMeetings (the year's single cached fetch) for
+   the yearly chart. No KPI stat-card strip — removed at the user's
+   request and deliberately not re-added here. */
+const CHART_DONE = "#10b981", CHART_PENDING = "#f43f5e", CHART_ACCENT = "#6366f1";
+function yearChartData() {
+  const total = state.departments.length;
+  return MONTHS.en.map((_, i) => {
+    const done = doneCount(state.yearMeetings.filter(m => m.month === i + 1));
+    return { month: i + 1, done, total, pending: Math.max(0, total - done), pct: total ? Math.round(done / total * 100) : 0 };
+  });
+}
+function donutSlicePath(cx, cy, rO, rI, a0, a1) {
+  // angles in degrees, 0 = top, clockwise
+  const pt = (r, a) => { const rad = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)]; };
+  let sweep = a1 - a0;
+  if (sweep >= 359.9) { // full ring: two half arcs per edge
+    const mid = a0 + 180;
+    const [ox0, oy0] = pt(rO, a0), [oxm, oym] = pt(rO, mid), [ix0, iy0] = pt(rI, a0), [ixm, iym] = pt(rI, mid);
+    return `M${ox0},${oy0} A${rO},${rO} 0 0 1 ${oxm},${oym} A${rO},${rO} 0 0 1 ${ox0},${oy0} L${ix0},${iy0} A${rI},${rI} 0 0 0 ${ixm},${iym} A${rI},${rI} 0 0 0 ${ix0},${iy0} Z`;
+  }
+  const [ox0, oy0] = pt(rO, a0), [ox1, oy1] = pt(rO, a1), [ix1, iy1] = pt(rI, a1), [ix0, iy0] = pt(rI, a0);
+  const laf = sweep > 180 ? 1 : 0;
+  return `M${ox0},${oy0} A${rO},${rO} 0 ${laf} 1 ${ox1},${oy1} L${ix1},${iy1} A${rI},${rI} 0 ${laf} 0 ${ix0},${iy0} Z`;
+}
+function donutCard() {
+  const L = t();
+  const total = state.departments.length, done = doneCount(state.meetings), pending = total - done;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  let slices = "";
+  if (!total) {
+    slices = `<circle cx="100" cy="100" r="86" fill="none" stroke="#cbd5e1" stroke-width="22"/>`;
+  } else {
+    let a = 0;
+    const seg = (val, color, name) => {
+      if (!val) return "";
+      const sw = val / total * 360, gap = (done > 0 && pending > 0) ? 2 : 0;
+      const d = donutSlicePath(100, 100, 97, 75, a + gap / 2, a + sw - gap / 2);
+      a += sw;
+      return `<path d="${d}" fill="${color}" class="donut-seg" data-donut-seg data-name="${name}" data-value="${val}" tabindex="0" role="img" aria-label="${name}: ${num(val)} (${num(total ? Math.round(val / total * 100) : 0)}%)"/>`;
+    };
+    slices = seg(done, CHART_DONE, L.done) + seg(pending, CHART_PENDING, L.pending);
+  }
+  return `<div class="chartcard" data-chart-card="donut">
+    <div class="chart-head">
+      <span class="chart-ic">${ICON.pie}</span>
+      <div class="chart-titles"><h3>${L.donutTitle}</h3><p>${L.totalDepts(total)}</p></div>
+      <button type="button" class="dlbtn" data-download-btn="true" data-chart-dl data-file="This-Month-Chart.png" aria-label="${L.donutTitle} — ${L.downloadPng}" title="${L.downloadPng}">${ICON.download}</button>
+    </div>
+    <div class="donut-wrap">
+      <svg viewBox="0 0 200 200" class="donut-svg" role="img" aria-label="${L.donutTitle}: ${L.done} ${num(done)}, ${L.pending} ${num(pending)}, ${num(pct)}%">${slices}</svg>
+      <div class="donut-center"><span id="donut-center-val">${num(pct)}%</span><span id="donut-center-lab">${L.completionRate}</span></div>
+    </div>
+    <div class="donut-boxes">
+      <div class="donut-box done"><p><span class="dot" style="background:${CHART_DONE}"></span>${L.done}</p><b>${num(done)}</b></div>
+      <div class="donut-box pend"><p><span class="dot" style="background:${CHART_PENDING}"></span>${L.pending}</p><b>${num(pending)}</b></div>
+    </div>
+  </div>`;
+}
+function yearlyCard() {
+  const L = t(), data = yearChartData(), mode = state.chartMode;
+  const W = 560, H = 230, padL = 32, padR = 8, padT = 10, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB, base = padT + plotH;
+  const band = plotW / 12, cxOf = (i) => padL + band * i + band / 2;
+  let grid = "", body = "";
+  if (mode === "bars") {
+    const maxV = Math.max(1, ...data.map(d => d.done + d.pending));
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(maxV * f));
+    [...new Set(ticks)].forEach(v => {
+      const y = base - (v / maxV) * plotH;
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="chart-grid"/><text x="${padL - 6}" y="${y + 4}" class="chart-tick" text-anchor="end">${num(v)}</text>`;
+    });
+    const bw = Math.min(30, band * 0.52);
+    const rTop = (x, y, w, h, r) => h <= 0 ? "" : `M${x},${y + r} Q${x},${y} ${x + r},${y} L${x + w - r},${y} Q${x + w},${y} ${x + w},${y + r} L${x + w},${y + h} L${x},${y + h} Z`;
+    data.forEach((d, i) => {
+      const cx = cxOf(i), x = cx - bw / 2;
+      const dh = (d.done / maxV) * plotH, ph = (d.pending / maxV) * plotH;
+      const sel = d.month === state.month + 1;
+      let bars = "";
+      if (d.pending > 0) bars += `<path d="${rTop(x, base - dh - ph, bw, ph, 5)}" fill="${CHART_PENDING}" opacity="0.82"/>`;
+      if (d.done > 0) bars += d.pending > 0
+        ? `<rect x="${x}" y="${base - dh}" width="${bw}" height="${dh}" fill="${CHART_DONE}" ${sel ? `stroke="${CHART_ACCENT}" stroke-width="1.5"` : ""}/>`
+        : `<path d="${rTop(x, base - dh, bw, dh, 5)}" fill="${CHART_DONE}" ${sel ? `stroke="${CHART_ACCENT}" stroke-width="1.5"` : ""}/>`;
+      body += `<g class="chart-hit" data-chart-month="${d.month}" tabindex="0" role="button" aria-label="${MONTHS[state.lang][i]} ${num(state.year)}: ${L.done} ${num(d.done)}, ${L.pending} ${num(d.pending)}">
+        <rect x="${padL + band * i}" y="${padT}" width="${band}" height="${plotH}" fill="transparent"/>${bars}
+        <text x="${cx}" y="${H - 8}" class="chart-tick month" text-anchor="middle">${MONTHS_SHORT[state.lang][i]}</text></g>`;
+    });
+  } else {
+    [0, 50, 100].forEach(v => {
+      const y = base - (v / 100) * plotH;
+      grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="chart-grid"/><text x="${padL - 6}" y="${y + 4}" class="chart-tick" text-anchor="end">${num(v)}%</text>`;
+    });
+    const pts = data.map((d, i) => [cxOf(i), base - (d.pct / 100) * plotH]);
+    let line = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[Math.max(0, i - 1)], [x1, y1] = pts[i], [x2, y2] = pts[i + 1], [x3, y3] = pts[Math.min(pts.length - 1, i + 2)];
+      line += ` C${x1 + (x2 - x0) / 6},${y1 + (y2 - y0) / 6} ${x2 - (x3 - x1) / 6},${y2 - (y3 - y1) / 6} ${x2},${y2}`;
+    }
+    body = `<defs><linearGradient id="odwTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${CHART_ACCENT}" stop-opacity="0.32"/><stop offset="100%" stop-color="${CHART_ACCENT}" stop-opacity="0.03"/></linearGradient></defs>
+      <path d="${line} L${pts[pts.length - 1][0]},${base} L${pts[0][0]},${base} Z" fill="url(#odwTrendFill)"/><path d="${line}" fill="none" stroke="${CHART_ACCENT}" stroke-width="2.5"/>`;
+    data.forEach((d, i) => {
+      const sel = d.month === state.month + 1;
+      body += `<g class="chart-hit" data-chart-month="${d.month}" tabindex="0" role="button" aria-label="${MONTHS[state.lang][i]} ${num(state.year)}: ${L.done} ${num(d.done)}, ${L.pending} ${num(d.pending)}, ${num(d.pct)}%">
+        <rect x="${padL + band * i}" y="${padT}" width="${band}" height="${plotH}" fill="transparent"/>
+        <circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="${sel ? 5 : 3}" fill="${CHART_ACCENT}"/>
+        <text x="${pts[i][0]}" y="${H - 8}" class="chart-tick month" text-anchor="middle">${MONTHS_SHORT[state.lang][i]}</text></g>`;
+    });
+  }
+  const toggle = (m, icon, label) => `<button type="button" data-chart-mode="${m}" aria-pressed="${mode === m}" class="${mode === m ? 'on' : ''}">${icon}${label}</button>`;
+  return `<div class="chartcard" data-chart-card="yearly">
+    <div class="chart-head">
+      <span class="chart-ic">${ICON.chartBar}</span>
+      <div class="chart-titles"><h3>${L.yearlyTitle} — ${num(state.year)}</h3><p>${L.chartTap}</p></div>
+      <button type="button" class="dlbtn" data-download-btn="true" data-chart-dl data-file="Year-by-Month-${state.year}-Chart.png" aria-label="${L.yearlyTitle} — ${L.downloadPng}" title="${L.downloadPng}">${ICON.download}</button>
+      <div class="chart-toggle" role="group">${toggle("bars", ICON.chartBar, L.chartBars)}${toggle("trend", ICON.trending, L.chartTrend)}</div>
+    </div>
+    <div class="chart-wrap">
+      <svg viewBox="0 0 ${W} ${H}" class="yearly-svg" role="img" aria-label="${L.yearlyTitle} ${num(state.year)}">${grid}${body}</svg>
+      <div class="chart-tip" hidden></div>
+    </div>
+    <div class="chart-legend">
+      <span><span class="sq" style="background:${CHART_DONE}"></span>${L.done}</span>
+      <span><span class="sq" style="background:${CHART_PENDING}"></span>${L.pending}</span>
+      ${mode === "trend" ? `<span><span class="dot" style="background:${CHART_ACCENT}"></span>${L.completionRate} (%)</span>` : ""}
+    </div>
+  </div>`;
+}
+function chartsSection(withHeader) {
+  const L = t();
+  const head = withHeader ? `<div class="insights-head"><div>
+      <h2>${ICON.chartBar} ${L.insightsTitle}</h2><p>${L.insightsSub}</p></div>
+      <span class="badge month">${num(state.year)}</span></div>` : "";
+  return `<section class="insights">${head}<div class="charts-grid"><div class="charts-donut">${donutCard()}</div><div class="charts-yearly">${yearlyCard()}</div></div></section>`;
+}
+/* Chart-card PNG download at 2x: serialise the card (computed styles
+   inlined, download buttons + tooltip removed) into an SVG
+   foreignObject, rasterise to canvas. Self-contained — no CDN.
+   NOTE: external webfonts cannot load inside an SVG image, so the
+   PNG falls back to system sans; layout/colours are preserved. */
+async function downloadChartPng(cardEl, filename) {
+  if (!cardEl) return;
+  try {
+    const rect = cardEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) throw new Error("no size");
+    const scale = 2;
+    const clone = cardEl.cloneNode(true);
+    const orig = [cardEl, ...cardEl.querySelectorAll("*")], copies = [clone, ...clone.querySelectorAll("*")];
+    orig.forEach((el, i) => {
+      if (!copies[i]) return;
+      try {
+        const cs = getComputedStyle(el); let css = "";
+        for (let j = 0; j < cs.length; j++) { const pr = cs[j]; css += `${pr}:${cs.getPropertyValue(pr)};`; }
+        copies[i].setAttribute("style", css);
+      } catch { /* keep going */ }
+    });
+    clone.querySelectorAll("[data-download-btn]").forEach(n => n.remove());
+    clone.querySelectorAll(".chart-tip").forEach(n => n.remove());
+    clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+    clone.style.width = rect.width + "px"; clone.style.height = rect.height + "px"; clone.style.margin = "0";
+    const bg = getComputedStyle(cardEl).backgroundColor;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(rect.width * scale)}" height="${Math.round(rect.height * scale)}" viewBox="0 0 ${rect.width} ${rect.height}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(rect.width * scale); cv.height = Math.round(rect.height * scale);
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") ? bg : "#ffffff";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    cv.toBlob(b => { if (b) download(b, filename); }, "image/png");
+  } catch (e) { toast(t().saveFail); }
+}
+function bindCharts() {
+  document.querySelectorAll("[data-chart-mode]").forEach(b => b.onclick = (e) => { e.stopPropagation(); state.chartMode = b.dataset.chartMode; render(); });
+  document.querySelectorAll("[data-chart-dl]").forEach(b => b.onclick = (e) => { e.stopPropagation(); downloadChartPng(b.closest(".chartcard"), b.dataset.file); });
+  const data = yearChartData(), L = t();
+  const showTip = (g) => {
+    const card = g.closest(".chartcard"); if (!card) return;
+    const tip = card.querySelector(".chart-tip"); if (!tip) return;
+    const d = data[Number(g.dataset.chartMonth) - 1]; if (!d) return;
+    tip.innerHTML = `<b>${MONTHS[state.lang][d.month - 1]} ${num(state.year)}</b><br><span style="color:${CHART_DONE}">${L.done}: ${num(d.done)}</span><br><span style="color:${CHART_PENDING}">${L.pending}: ${num(d.pending)}</span><br><b>${L.completionRate}: ${num(d.pct)}%</b><br><span class="muted">${L.chartTap}</span>`;
+    tip.hidden = false;
+  };
+  const hideTip = (g) => { const tip = g.closest(".chartcard")?.querySelector(".chart-tip"); if (tip) tip.hidden = true; };
+  document.querySelectorAll("[data-chart-month]").forEach(g => {
+    g.addEventListener("mouseenter", () => showTip(g));
+    g.addEventListener("mouseleave", () => hideTip(g));
+    g.addEventListener("focus", () => showTip(g));
+    g.addEventListener("blur", () => hideTip(g));
+    g.addEventListener("click", () => { const m = Number(g.dataset.chartMonth) - 1; if (state.view === "meeting") goMonth(m, state.year); else { state.view = "meeting"; goMonth(m, state.year); } });
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.dispatchEvent(new Event("click")); } });
+  });
+  const total = state.departments.length, done = doneCount(state.meetings), pct = total ? Math.round(done / total * 100) : 0;
+  document.querySelectorAll("[data-donut-seg]").forEach(seg => {
+    const set = () => { const v = $("#donut-center-val"), l = $("#donut-center-lab"); if (v) v.textContent = num(seg.dataset.value); if (l) l.textContent = seg.dataset.name; };
+    const reset = () => { const v = $("#donut-center-val"), l = $("#donut-center-lab"); if (v) v.textContent = num(pct) + "%"; if (l) l.textContent = t().completionRate; };
+    seg.addEventListener("mouseenter", set); seg.addEventListener("mouseleave", reset);
+    seg.addEventListener("focus", set); seg.addEventListener("blur", reset);
+    seg.addEventListener("click", set);
+  });
 }
 
 /* ================= monthly meeting ================= */
@@ -579,6 +805,7 @@ function meetingView() {
     <div class="statcard"><div class="n" style="color:var(--danger)" data-count="${pend}" data-count-key="statPend">${num(pend)}</div><div class="l">${ICON.hourglass} ${L.statPending}</div></div>
   </div>
   <div class="progress" style="margin-top:14px;flex:none"><div data-prog="${pct}" data-prog-key="meet" style="width:${pct}%"></div></div>
+  ${chartsSection(false)}
   <div class="searchrow">
     <input id="m-search" placeholder="${L.searchPh}" value="${esc(state.search)}">
     ${pill("all", L.fAll)}${pill("done", L.fDone)}${pill("pending", L.fPending)}
@@ -611,6 +838,7 @@ function placeExportMenu() {
   }
 }
 function bindMeeting() {
+  bindCharts();
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
   $("#sel-month").onchange = (e) => { goMonth(Number(e.target.value), state.year); };
   $("#sel-year").onchange = (e) => { goMonth(state.month, Number(e.target.value)); };
@@ -1099,7 +1327,7 @@ function animateCounts() {
 }
 function staggerCards() {
   if (reducedMotion()) return;
-  const cards = document.querySelectorAll("main .modcard, main .mcard, main .g-legal .card, main .month-tile, main .statcard");
+  const cards = document.querySelectorAll("main .modcard, main .mcard, main .g-legal .card, main .month-tile, main .statcard, main .chartcard");
   cards.forEach((el, i) => { el.classList.add("card-in"); el.style.animationDelay = Math.min(i * 45, 315) + "ms"; });
 }
 /* FLIP glide for a meeting card landing in the Done section. Best-effort and
