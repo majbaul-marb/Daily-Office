@@ -210,16 +210,23 @@ aside.todo{width:360px;flex:none}
 .mod-ic .ic{width:26px;height:26px}
 .conv-card-sub{margin-top:12px;line-height:1.55}
 .conv-card-badges{margin-top:12px;gap:6px}
-/* Converter page layout mirrors the artifact's ConverterView: intro line,
-   two tool cards side by side on desktop (stacked below), 20px card padding,
-   tinted 36px icon chips in the headings, label-above-input fields, a
-   From / swap / To grid row with a centred 42px swap button, and a grey
-   result box (surface2, 12px radius, 16px padding) inside each card. */
+/* Converter layout mirrors the artifact: the Converter page is a hub of
+   four title-only cards in the Dashboard module-card grid (.modgrid /
+   .modcard); clicking one opens the tool as its own sub-page — a back
+   chip plus the tool name as the page title, and the tool's full UI in a
+   single card below (20px padding, label-above-input fields, a From /
+   swap / To grid row with a centred 42px swap button, and a grey result
+   box — surface2, 12px radius, 16px padding). */
 .conv-title{display:flex;align-items:center;gap:9px}
 .conv-title .ic{width:26px;height:26px;color:var(--ok)}
 .conv-intro{margin:10px 0 0;font-size:14px;color:var(--muted)}
-.conv-grid{display:grid;grid-template-columns:1fr;gap:20px;margin-top:24px;align-items:start}
-@media(min-width:1024px){.conv-grid{grid-template-columns:1fr 1fr}}
+.conv-hub-grid{margin-top:24px}
+.conv-hub-card{flex-direction:row;align-items:center;gap:14px;min-height:0}
+.conv-hub-card h3{font-size:16px}
+.conv-hub-card .conv-ic{width:44px;height:44px;border-radius:11px}
+.conv-hub-card .conv-ic .ic{width:21px;height:21px}
+.conv-tool-title{display:flex;align-items:center;gap:11px}
+.conv-toolwrap{margin-top:24px}
 .conv-card{padding:20px}
 .conv-card h3.conv-h{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px}
 .conv-ic{width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
@@ -250,6 +257,37 @@ aside.todo{width:360px;flex:none}
 .conv-note{margin:10px 0 0;border-top:1px solid var(--border);padding-top:10px;font-size:12px;color:var(--muted)}
 .conv-note.approx{font-weight:500;color:#b45309}
 :root[data-theme="dark"] .conv-note.approx{color:#fbbf24}
+/* ============ converter PDF tools: Image to PDF + Merge PDF (Dec 2) ============ */
+.conv-ic.blue{background:color-mix(in srgb,#0ea5e9 12%,transparent);color:#0284c7}
+:root[data-theme="dark"] .conv-ic.blue{color:#38bdf8}
+.conv-ic.rose{background:color-mix(in srgb,#f43f5e 12%,transparent);color:#e11d48}
+:root[data-theme="dark"] .conv-ic.rose{color:#fb7185}
+.conv-drop{margin-top:16px;border:1.5px dashed var(--border);border-radius:12px;padding:16px;text-align:center;background:var(--surface2)}
+.conv-drop.dragover{border-color:var(--accent);background:var(--accent-soft)}
+.conv-drop-hint{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
+.conv-pickbtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0}
+.conv-pickbtn .ic{width:15px;height:15px}
+.conv-filelist{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.conv-filelist:empty{margin-top:0}
+.conv-fileitem{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:11px;padding:8px 10px;background:var(--surface)}
+.conv-thumb{width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none;background:var(--surface2)}
+.conv-fileic{width:40px;height:40px;border-radius:8px;background:var(--surface2);color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none}
+.conv-fileic .ic{width:18px;height:18px}
+.conv-filemeta{flex:1;min-width:0;display:flex;flex-direction:column}
+.conv-filename{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-filesize{font-size:12px;color:var(--muted)}
+.conv-filebtns{display:flex;gap:4px;flex:none}
+.conv-iconbtn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0}
+.conv-iconbtn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.conv-iconbtn:disabled{opacity:.4;cursor:default}
+.conv-iconbtn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.conv-iconbtn .ic{width:15px;height:15px}
+.conv-hint-sp{margin-top:12px}
+.conv-hint-warn{color:#b45309;font-weight:500}
+:root[data-theme="dark"] .conv-hint-warn{color:#fbbf24}
+.conv-action{margin-top:16px;display:inline-flex;align-items:center;gap:7px}
+.conv-action .ic{width:16px;height:16px}
+.conv-err{margin:10px 0 0;font-size:13.5px;font-weight:500;color:var(--danger)}
 
 /* ============ generic ============ */
 .grid{display:grid;gap:18px}
