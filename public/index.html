@@ -6,7 +6,12 @@
 <title>অফিস ড্যাশবোর্ড — Office Daily Work Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.maateen.me">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Kalpurush loads via <link>, in parallel with style.css. It used to be an
+     @import at the top of style.css, which forced the browser to finish
+     downloading style.css before it could even start fetching the font CSS. -->
+<link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -121,10 +126,17 @@ async function api(path, opts = {}) {
 const post = (path, data) => api(path, { method: "POST", body: JSON.stringify(data || {}) });
 
 async function loadAll() {
-  [state.departments, state.todos, state.legal, state.profile] = await Promise.all([
+  // Everything the first paint needs, in ONE parallel round: the year's
+  // meetings used to be fetched only after the four calls above finished,
+  // adding a whole extra round-trip to every login.
+  const year = state.year;
+  const [departments, todos, legal, profile, yearRows] = await Promise.all([
     api("/api/departments"), api("/api/todos"), api("/api/legal"), api("/api/profile"),
+    state.yearCache[year] ? Promise.resolve(state.yearCache[year]) : api(`/api/meetings/all?year=${year}`),
   ]);
-  await loadMeetings();
+  state.departments = departments; state.todos = todos; state.legal = legal; state.profile = profile;
+  state.yearCache[year] = yearRows;
+  deriveMonth();
 }
 /* Meetings are cached per year: one GET /api/meetings/all?year=YYYY fetch
    returns every row of that year; the visible month is derived locally, so
@@ -577,6 +589,27 @@ function meetingView() {
   ${doneList.length ? `<div class="grid g-dept">${doneList.map(mCard).join("")}</div>` : `<p class="muted small">${L.noMatch}</p>`}` : ""}
   <div class="card mt" style="margin-top:26px"><h3 style="margin:0 0 14px;font-size:19px">${L.summary(state.year)}</h3><div class="months">${tiles}</div></div>`;
 }
+/* Export-menu placement. The menu is right-anchored to its <details>
+   (right:0 in CSS). On narrow screens the toolbar wraps: the zero-basis
+   .hspace spacer stays on the first row, so the Export <details> wraps
+   alone onto a second row at the LEFT edge — and a right-anchored menu
+   (min-width 220px) hanging off a button whose right edge sits ~140px
+   from the viewport's left edge starts off-screen to the left. On open
+   (and on resize while open) measure the button and flip the menu to
+   left-anchoring when right-anchoring would overflow; otherwise leave
+   the CSS default untouched, so desktop behaviour is unchanged. */
+function placeExportMenu() {
+  const det = document.querySelector("details.exportmenu");
+  if (!det) return;
+  const menu = det.querySelector(".dropdown"), sum = det.querySelector("summary");
+  if (!menu || !sum) return;
+  menu.style.left = ""; menu.style.right = ""; menu.style.transformOrigin = "";
+  if (!det.open) return;
+  const r = sum.getBoundingClientRect();
+  if (r.right - menu.offsetWidth < 8) {
+    menu.style.left = "0"; menu.style.right = "auto"; menu.style.transformOrigin = "top left";
+  }
+}
 function bindMeeting() {
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
   $("#sel-month").onchange = (e) => { goMonth(Number(e.target.value), state.year); };
@@ -621,6 +654,9 @@ function bindMeeting() {
       () => restoreMeeting(id, snap));
   });
   document.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => doExport(b.dataset.exp));
+  const expDet = document.querySelector("details.exportmenu");
+  if (expDet) expDet.addEventListener("toggle", () => requestAnimationFrame(placeExportMenu));
+  if (!window._odwExpResize) { window._odwExpResize = true; window.addEventListener("resize", placeExportMenu); }
 }
 
 /* ================= legal ================= */

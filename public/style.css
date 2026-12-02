@@ -1,4 +1,3 @@
-@import url('https://fonts.maateen.me/kalpurush/font.css');
 /* ============ design tokens ============
    All colours flow through CSS variables. The accent theme is chosen with
    data-color on <html> (indigo is the default); light/dark via data-theme. */
@@ -241,7 +240,7 @@ select,input[type="date"]{max-width:100%}
 details.exportmenu{position:relative;display:inline-block}
 details.exportmenu summary{list-style:none}
 details.exportmenu summary::-webkit-details-marker{display:none}
-details.exportmenu .dropdown{left:auto;right:0;top:46px}
+details.exportmenu .dropdown{left:auto;right:0;top:46px;max-width:calc(100vw - 24px)}
 details.exportmenu[open ] .dropdown{animation:popIn .14s ease-out;transform-origin:top right}
 
 /* ============ motion ============
