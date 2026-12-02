@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=dec2-3">
 </head>
 <body>
 <div id="app"></div>
@@ -413,13 +413,7 @@ function dashboardView() {
   const pct = total ? Math.round(done / total * 100) : 0;
   const pendingNames = state.departments.filter(d => !meetingOf(d.id)?.done).map(d => d.name);
   const remaining = state.todos.filter(x => !x.done).length;
-  const legalLines = state.legal.map(c => `
-    <div style="margin-top:12px">
-      <div style="font-weight:700;font-size:16px">${num(esc(c.name))}</div>
-      <div class="small muted" style="margin-top:2px">${L.lastHearing}: <b>${fmtDate(c.last_hearing)}</b></div>
-      <div class="small muted" style="margin-top:2px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b></div>
-      <div class="small muted" style="margin-top:2px">${L.result} - ${esc(c.last_result || "")}</div>
-    </div>`).join("");
+  const legalLines = legalDashboardLines();
   const todos = state.todos.map(x => `
     <div class="todo-item ${x.done ? 'done' : ''}${state._justAdded === x.id ? ' item-in' : ''}${x.done && state._justToggled === x.id ? ' just-toggled' : ''}">
       <input type="checkbox" data-todo-toggle="${x.id}" ${x.done ? 'checked' : ''} style="width:18px;height:18px;flex:none">
@@ -470,7 +464,7 @@ function dashboardView() {
           <div style="width:52px;height:52px;border-radius:50%;background:#f7efdb;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">${ICON.scales}</div>
           <h3>${num(2)}. ${L.legal}</h3>
         </div>
-        ${legalLines}
+        <div id="dash-legal-lines">${legalLines}</div>
       </div>
     </div></div>
     <aside class="todo"><div class="card">
@@ -888,6 +882,48 @@ function bindMeeting() {
 }
 
 /* ================= legal ================= */
+/* Dashboard Legal module card lines — built by a helper so the per-load
+   hearing refresh can update the card in place without a full render. */
+function legalDashboardLines() {
+  const L = t();
+  return state.legal.map(c => `
+    <div style="margin-top:12px">
+      <div style="font-weight:700;font-size:16px">${num(esc(c.name))}</div>
+      <div class="small muted" style="margin-top:2px">${L.lastHearing}: <b>${fmtDate(c.last_hearing)}</b></div>
+      <div class="small muted" style="margin-top:2px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b></div>
+      <div class="small muted" style="margin-top:2px">${L.result} - ${esc(c.last_result || "")}</div>
+    </div>`).join("");
+}
+/* Auto-refresh hearing data on EVERY page load (no staleness gate), once
+   per load, in the background after the first render — never blocking it.
+   A single in-flight promise guards duplicate runs when both the Dashboard
+   and the Legal view mount during the same load. On failure the last saved
+   values stay on screen, silently. No polling: this runs once per load. */
+function autoRefreshLegalHearings() {
+  if (state._legalAutoStarted) return state._legalRefreshPromise;
+  state._legalAutoStarted = true;
+  if (!state.legal.length) { state._legalRefreshPromise = Promise.resolve(false); return state._legalRefreshPromise; }
+  state._legalRefreshing = true;
+  const p = (async () => {
+    try {
+      await post("/api/legal/refresh", {});
+      state.legal = await api("/api/legal");
+      state._legalUpdated = true;
+      if (state.view === "legal") { render(); }
+      else if (state.view === "dashboard") {
+        const box = document.getElementById("dash-legal-lines");
+        if (box) box.innerHTML = legalDashboardLines();
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      state._legalRefreshing = false;
+    }
+  })();
+  state._legalRefreshPromise = p;
+  return p;
+}
 function legalView() {
   const L = t();
   const cards = state.legal.map((c, i) => `<div class="card">
@@ -946,12 +982,9 @@ function bindLegal() {
     if (r) { card.id = r.id; render(); }
     else { const n = $("#lc-name"), u = $("#lc-url"); if (n) n.value = name; if (u) u.value = url; }
   };
-  // auto-refresh stale hearing data (>24h or never checked), once per page open
-  const stale = state.legal.some(c => !c.checked_at || (Date.now() - new Date(c.checked_at).getTime() > 24 * 3600 * 1000));
-  if (stale && !state._legalRefreshing) {
-    state._legalRefreshing = true;
-    post("/api/legal/refresh", {}).then(async () => { state.legal = await api("/api/legal"); state._legalRefreshing = false; state._legalUpdated = true; if (state.view === "legal") render(); }).catch(() => { state._legalRefreshing = false; });
-  }
+  // Hearing refresh runs on every page load (see autoRefreshLegalHearings,
+  // triggered from render); this call is a no-op if it already started.
+  autoRefreshLegalHearings();
 }
 
 /* ================= departments ================= */
@@ -1491,6 +1524,10 @@ async function render() {
   if (animate) staggerCards();
   // one-shot animation flags are consumed by the render above
   state._justDone = null; state._justAdded = null; state._justToggled = null;
+  // Legal hearings: refresh on EVERY page load, in the background after
+  // this render has painted the last saved values (not awaited, so first
+  // paint is never blocked). Guarded to run once per load only.
+  autoRefreshLegalHearings();
 }
 render();
 </script>
