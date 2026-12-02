@@ -232,8 +232,18 @@ aside.todo{width:360px;flex:none}
 /* ============ converter (Dec 2) ============ */
 .mod-ic{width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
 .mod-ic .ic{width:26px;height:26px}
-.conv-card-sub{margin-top:12px;line-height:1.55}
-.conv-card-badges{margin-top:12px;gap:6px}
+/* Dashboard Converter module card: green calculator chip + title + arrow,
+   a divider, then a plain icon+name list of the four tools (mirrors the
+   artifact card). The whole card stays one click target (data-goto). */
+.conv-dash-head{gap:11px}
+.conv-dash-head h3{flex:1}
+.conv-dash-ic{width:44px;height:44px;border-radius:11px}
+.conv-dash-ic .ic{width:21px;height:21px}
+.mod-arrow{display:flex;color:var(--muted);flex:none}
+.mod-arrow .ic{width:18px;height:18px}
+.conv-dash-list{margin-top:15px;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:12px}
+.conv-dash-item{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--muted)}
+.conv-dash-item .ic{width:17px;height:17px;flex:none}
 /* Converter layout mirrors the artifact: the Converter page is a hub of
    four title-only cards in the Dashboard module-card grid (.modgrid /
    .modcard); clicking one opens the tool as its own sub-page — a back

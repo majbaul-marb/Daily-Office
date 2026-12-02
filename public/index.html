@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-12">
+<link rel="stylesheet" href="/style.css?v=dec2-13">
 </head>
 <body>
 <div id="app"></div>
@@ -75,7 +75,7 @@ const T = {
     donutTitle:"এই মাসের অবস্থা", yearlyTitle:"বছরের মাসভিত্তিক চার্ট", chartBars:"বার", chartTrend:"ট্রেন্ড",
     chartTap:"মাসে চাপ দিলে বিস্তারিত খুলবে", completionRate:"সম্পন্নের হার", downloadPng:"PNG হিসেবে ডাউনলোড করুন", menuLabel:"মেনু",
     converter:"কনভার্টার", convBack:"কনভার্টারে ফিরুন", convCardSub:"সংখ্যা থেকে কথায় রূপান্তর ও লাইভ Currency রূপান্তর", ntwShort:"Number → Word", fxShort:"Currency Convert",
-    ntwTitle:"সংখ্যা থেকে কথা (টাকা)", ntwLabel:"টাকার পরিমাণ", ntwPh:"যেমন: 123456.50", ntwFormatted:"সংখ্যা (বাংলাদেশি ফরম্যাটে)", wordsLabel:"কথায়", ntwEmpty:"উপরে পরিমাণ লিখলেই কথায় রূপ এখানে দেখা যাবে।", copy:"কপি করুন", copied:"কপি হয়েছে!",
+    ntwTitle:"সংখ্যা থেকে কথা (টাকা)", ntwCardName:"সংখ্যা থেকে কথা (টাকা)", ntwLabel:"টাকার পরিমাণ", ntwPh:"যেমন: 123456.50", ntwFormatted:"সংখ্যা (বাংলাদেশি ফরম্যাটে)", wordsLabel:"কথায়", ntwEmpty:"উপরে পরিমাণ লিখলেই কথায় রূপ এখানে দেখা যাবে।", copy:"কপি করুন", copied:"কপি হয়েছে!",
     converterIntro:"সংখ্যাকে কথায় রূপান্তর করুন (বাংলাদেশি টাকা ফরম্যাটে), আর লাইভ রেটে এক মুদ্রা থেকে আরেক মুদ্রায় হিসাব করুন।",
     fxTitle:"মুদ্রা রূপান্তর (Currency Convert)", fxAmtLabel:"পরিমাণ", fxAmtPh:"যেমন: 100", from:"থেকে (From)", to:"তে (To)", swap:"From ও To মুদ্রা অদলবদল করুন", rate:"হার", fxUpdated:"রেট নেওয়া হয়েছে", approxRate:"আনুমানিক / অফলাইন হার (Live হার পাওয়া যায়নি)", fxLoading:"লাইভ হার লোড হচ্ছে…", resultLbl:"রূপান্তরিত পরিমাণ", fxEmpty:"পরিমাণ লিখলেই রূপান্তরিত মান এখানে দেখা যাবে।", liveRateNote:"লাইভ রেট (open.er-api.com)",
     imgPdfTitle:"ছবি থেকে PDF (Image to PDF)", imgPdfPick:"ছবি বেছে নিন", imgPdfHint:"JPG, PNG বা WebP ছবি — এখানে Drag & Drop-ও করা যাবে", imgPdfEmpty:"এখনো কোনো ছবি বেছে নেওয়া হয়নি।", imgPdfCreate:"PDF তৈরি করুন",
@@ -121,7 +121,7 @@ const T = {
     donutTitle:"This month", yearlyTitle:"Year by month", chartBars:"Bars", chartTrend:"Trend",
     chartTap:"Tap a month to open its details", completionRate:"Completion rate", downloadPng:"Download as PNG", menuLabel:"Menu",
     converter:"Converter", convBack:"Back to Converter", convCardSub:"Number to words in BDT format & live currency conversion", ntwShort:"Number → Word", fxShort:"Currency Convert",
-    ntwTitle:"Number To Word (BDT)", ntwLabel:"Amount in taka", ntwPh:"e.g. 123456.50", ntwFormatted:"Number (Bangladeshi format)", wordsLabel:"In words", ntwEmpty:"The amount in words will appear here", copy:"Copy", copied:"Copied!",
+    ntwTitle:"Number To Word (BDT)", ntwCardName:"Number To Word (BDT format)", ntwLabel:"Amount in taka", ntwPh:"e.g. 123456.50", ntwFormatted:"Number (Bangladeshi format)", wordsLabel:"In words", ntwEmpty:"The amount in words will appear here", copy:"Copy", copied:"Copied!",
     converterIntro:"Turn a number into words in the Bangladeshi taka format, and convert between currencies at live rates.",
     fxTitle:"Currency Convert", fxAmtLabel:"Amount", fxAmtPh:"e.g. 100", from:"From", to:"To", swap:"Swap the From and To currencies", rate:"Rate", fxUpdated:"Rate fetched", approxRate:"Approximate / offline rate (live rate unavailable)", fxLoading:"Loading live rates…", resultLbl:"Converted amount", fxEmpty:"Type an amount and the converted value will appear here.", liveRateNote:"Live rate (open.er-api.com)",
     imgPdfTitle:"Image to PDF", imgPdfPick:"Choose images", imgPdfHint:"JPG, PNG or WebP images — drag & drop works here too", imgPdfEmpty:"No images chosen yet.", imgPdfCreate:"Create PDF",
@@ -319,6 +319,8 @@ const ICON = {
   trending: ic('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>'),
   convert: ic('<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>'),
   calculator: ic('<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>'),
+  copy: ic('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'),
+  arrowUR: ic('<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'),
   grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'),
   menu: ic('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   user: ic('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
@@ -491,7 +493,11 @@ function dashboardView() {
   <div class="dash-flex">
     <div class="dash-left"><div class="modgrid">
       <div class="modcard" data-goto="meeting">
-        <h3>${num(1)}. ${L.meeting}</h3>
+        <div class="row conv-dash-head">
+          <span class="conv-ic conv-dash-ic">${ICON.calendar}</span>
+          <h3>${num(1)}. ${L.meeting}</h3>
+          <span class="mod-arrow">${ICON.arrowUR}</span>
+        </div>
         <div style="margin-top:9px"><span class="badge month">${MONTHS[state.lang][state.month]} ${num(state.year)}</span></div>
         <div class="row" style="margin-top:11px;gap:6px">
           <span class="badge ok">${ICON.check} ${L.done}: ${num(done)}টি</span>
@@ -515,14 +521,16 @@ function dashboardView() {
         <div id="dash-legal-lines">${legalLines}</div>
       </div>
       <div class="modcard" data-goto="converter">
-        <div class="row">
-          <div class="mod-ic">${ICON.convert}</div>
+        <div class="row conv-dash-head">
+          <span class="conv-ic green conv-dash-ic">${ICON.calculator}</span>
           <h3>${num(3)}. ${L.converter}</h3>
+          <span class="mod-arrow">${ICON.arrowUR}</span>
         </div>
-        <div class="small muted conv-card-sub">${L.convCardSub}</div>
-        <div class="row conv-card-badges">
-          <span class="badge neutral">${L.ntwShort}</span>
-          <span class="badge neutral">${L.fxShort}</span>
+        <div class="conv-dash-list">
+          <div class="conv-dash-item">${ICON.fileText}<span>${L.ntwCardName}</span></div>
+          <div class="conv-dash-item">${ICON.convert}<span>${L.fxTitle}</span></div>
+          <div class="conv-dash-item">${ICON.image}<span>${L.imgPdfTitle}</span></div>
+          <div class="conv-dash-item">${ICON.copy}<span>${L.mergePdfTitle}</span></div>
         </div>
       </div>
     </div></div>
