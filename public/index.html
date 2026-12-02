@@ -2092,57 +2092,122 @@ const dhakaFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", hour
 const dhaka24Fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 /* ================= dashboard sky scene (driven by the Dhaka clock) ======
    The heading + clock live in ONE card whose background is a sky that
-   follows the time of day in Dhaka. skySceneAt is a PURE function of the
-   fractional hour (0–24): it interpolates between keyframes so phases
-   blend gradually (no hard jumps), and positions a sun (day arc) or moon
-   (night arc). The scene is time-driven, NOT theme-driven — it looks the
-   same in every accent theme and in light/dark site mode. */
-const SKY_KEYS = [
-  // [hour, skyTop, skyMid, skyBottom, starOpacity, lightTextFactor, cloudColor, cloudOpacity]
-  [0.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
-  [5.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
-  [5.90, "#3a4476", "#b26a86", "#ffab6e", 0.30, 0.55, "#ffb98a", 0.50],
-  [6.75, "#79aede", "#bcd9f5", "#eef6fd", 0.00, 0, "#ffffff", 0.85],
-  [11.00, "#63aef0", "#a9d5f8", "#f0f9ff", 0.00, 0, "#ffffff", 0.90],
-  [15.00, "#6faddd", "#c2dcf2", "#fdf0da", 0.00, 0, "#fff6e8", 0.85],
-  [17.25, "#7d9cc4", "#e9b57f", "#ffdca3", 0.05, 0, "#ffd9a8", 0.70],
-  [18.05, "#453a68", "#cf6a4a", "#ff9a52", 0.25, 0.8, "#ff9e6e", 0.55],
-  [18.75, "#101736", "#262452", "#46345f", 0.75, 1, "#7e6a9e", 0.30],
-  [21.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
-  [24.00, "#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
-];
+   follows the time of day in Dhaka. skySceneAt(t, ctx) interpolates
+   between keyframes so phases blend gradually (no hard jumps), and
+   positions a sun (day arc) or moon (night arc). The scene is
+   time-driven, NOT theme-driven — it looks the same in every accent
+   theme and in light/dark site mode. All timing is anchored to Dhaka's
+   REAL sunrise/sunset for the date (computed in-app below), never to
+   fixed clock hours, so the scene tracks the seasons automatically. */
+/* ---- real sunrise/sunset for Dhaka (SunCalc / NOAA approximation) ----
+   Solar times for 23.8103°N, 90.4125°E (Asia/Dhaka, UTC+6) computed
+   locally — no network call, works offline, fresh for every date.
+   Standard algorithm: solar mean anomaly -> ecliptic longitude ->
+   declination -> hour angle at -0.833 degrees. Accurate to ~2 minutes
+   of the published Dhaka times (checked: 2026-12-02 -> 06:26 / 17:12,
+   2026-06-21 -> 05:13 / 18:49). Returns fractional Dhaka hours. */
+function solarTimes(y, m, d) {
+  const RAD = Math.PI / 180, dayMs = 86400000, J1970 = 2440588, J2000 = 2451545;
+  const lw = RAD * -90.4125, phi = RAD * 23.8103, obl = RAD * 23.4397;
+  const days = Date.UTC(y, m - 1, d, 12) / dayMs - 0.5 + J1970 - J2000;
+  const n = Math.round(days - 0.0009 - lw / (2 * Math.PI));
+  const ds = 0.0009 + lw / (2 * Math.PI) + n;
+  const M = RAD * (357.5291 + 0.98560028 * ds);
+  const C = RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+  const L = M + C + RAD * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(L) * Math.sin(obl));
+  const Jnoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  const h = -0.833 * RAD;
+  const w = Math.acos((Math.sin(h) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+  const a = 0.0009 + (w + lw) / (2 * Math.PI) + n;
+  const Jset = J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  const Jrise = Jnoon - (Jset - Jnoon);
+  const toDhaka = (J) => { const ms = (J + 0.5 - J1970) * dayMs; return (((ms / 3600000) + 6) % 24 + 24) % 24; };
+  return { sunrise: toDhaka(Jrise), sunset: toDhaka(Jset) };
+}
+/* Sky colour rows: [skyTop, skyMid, skyBottom, starOpacity,
+   lightTextFactor, cloudColor, cloudOpacity] — the same palette the
+   fixed-hour keyframes used, now placed at times RELATIVE to the day's
+   real sunrise (sr) and sunset (ss) by skyCtxFor(). */
+const SKY_ROW = {
+  night:  ["#060b22", "#0e1738", "#1d2650", 1.00, 1, "#8fa3cc", 0.16],
+  dawn:   ["#3a4476", "#b26a86", "#ffab6e", 0.30, 0.55, "#ffb98a", 0.50],
+  morn:   ["#79aede", "#bcd9f5", "#eef6fd", 0.00, 0, "#ffffff", 0.85],
+  midday: ["#63aef0", "#a9d5f8", "#f0f9ff", 0.00, 0, "#ffffff", 0.90],
+  aft:    ["#6faddd", "#c2dcf2", "#fdf0da", 0.00, 0, "#fff6e8", 0.85],
+  golden: ["#7d9cc4", "#e9b57f", "#ffdca3", 0.05, 0, "#ffd9a8", 0.70],
+  sunset: ["#453a68", "#cf6a4a", "#ff9a52", 0.25, 0.8, "#ff9e6e", 0.55],
+  dusk:   ["#101736", "#262452", "#46345f", 0.75, 1, "#7e6a9e", 0.30],
+};
+/* Per-date scene context: today's sunrise/sunset, tomorrow's sunrise
+   (the moon's arc ends there), yesterday's sunset (the moon's arc
+   started there, for the hours before today's sunrise), and the colour
+   keyframes re-anchored to those real events. */
+function skyCtxFor(y, m, d) {
+  const today = solarTimes(y, m, d);
+  const nx = new Date(Date.UTC(y, m - 1, d + 1)), pv = new Date(Date.UTC(y, m - 1, d - 1));
+  const srNext = solarTimes(nx.getUTCFullYear(), nx.getUTCMonth() + 1, nx.getUTCDate()).sunrise;
+  const ssPrev = solarTimes(pv.getUTCFullYear(), pv.getUTCMonth() + 1, pv.getUTCDate()).sunset;
+  const sr = today.sunrise, ss = today.sunset, R = SKY_ROW;
+  const keys = [
+    [0, ...R.night],
+    [Math.max(0.01, sr - 1), ...R.night],
+    [sr - 0.15, ...R.dawn],
+    [sr + 0.55, ...R.morn],
+    [(sr + ss) / 2, ...R.midday],
+    [ss - 2.25, ...R.aft],
+    [ss - 0.8, ...R.golden],
+    [ss, ...R.sunset],
+    [ss + 0.7, ...R.dusk],
+    [Math.min(23.99, ss + 2.9), ...R.night],
+    [24, ...R.night],
+  ];
+  return { sr, ss, srNext, ssPrev, keys };
+}
+const dhakaDateFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", year: "numeric", month: "numeric", day: "numeric" });
+let _skyCtxCache = { day: "", ctx: null };
+function skyCtxToday() {
+  const p = dhakaDateFmt.formatToParts(new Date());
+  const g = (ty) => Number(p.find(x => x.type === ty).value);
+  const day = g("year") + "-" + g("month") + "-" + g("day");
+  if (_skyCtxCache.day !== day) _skyCtxCache = { day, ctx: skyCtxFor(g("year"), g("month"), g("day")) };
+  return _skyCtxCache.ctx;
+}
 function skyHexLerp(a, b, f) {
   const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
   const pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
   return "#" + pa.map((v, i) => Math.round(v + (pb[i] - v) * f).toString(16).padStart(2, "0")).join("");
 }
-function skySceneAt(t) {
+function skySceneAt(t, ctx) {
   t = ((t % 24) + 24) % 24;
-  let a = SKY_KEYS[0], b = SKY_KEYS[SKY_KEYS.length - 1];
-  for (let i = 0; i < SKY_KEYS.length - 1; i++) {
-    if (t >= SKY_KEYS[i][0] && t <= SKY_KEYS[i + 1][0]) { a = SKY_KEYS[i]; b = SKY_KEYS[i + 1]; break; }
+  ctx = ctx || skyCtxToday();
+  const KEYS = ctx.keys;
+  let a = KEYS[0], b = KEYS[KEYS.length - 1];
+  for (let i = 0; i < KEYS.length - 1; i++) {
+    if (t >= KEYS[i][0] && t <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
   }
   const f = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0;
   const mix = (i) => a[i] + (b[i] - a[i]) * f;
   // celestial bodies on sine arcs, sharing ONE disc element so the sun
-  // and moon are never visible at the same time: the sun crosses over
-  // the day window 06:00–18:30 and the moon over the night window
-  // 18:30–06:00 (wrapping midnight, midpoint ~00:15). Both use the same
-  // arc — left runs 4% → 92% of the card width while top follows
-  // 68% − sin(π·p)·48% — low at the left edge at rise, peaking at 20%
-  // (highest) at the window midpoint, and sinking back to 68% at set;
-  // outside its window each body is hidden below the horizon.
+  // and moon are never visible at the same time. The windows are the
+  // day's REAL events: the sun crosses from today's sunrise to today's
+  // sunset, the moon from today's sunset to tomorrow's sunrise (for the
+  // hours before sunrise, from yesterday's sunset to today's sunrise).
+  // Both use the same arc — left runs 4% → 92% of the card width while
+  // top follows 68% − sin(π·p)·48% — low at the left edge at rise,
+  // peaking at 20% (highest) at the window midpoint, and sinking back
+  // to 68% at set; outside its window each body stays below the horizon.
   let body = { kind: "none", x: 50, y: 92, op: 0, bg: "", shadow: "" };
-  const sunP = (t - 6) / 12.5;
-  if (sunP >= 0 && sunP <= 1) {
-    const p = sunP;
+  if (t >= ctx.sr && t <= ctx.ss) {
+    const p = (t - ctx.sr) / (ctx.ss - ctx.sr);
     const elev = Math.sin(p * Math.PI);
     body = { kind: "sun", x: 4 + p * 88, y: 68 - elev * 48, op: 1,
              bg: "radial-gradient(circle at 35% 35%, #ffe9a8, #ffc93c 55%, #ff9d3c)",
              shadow: "0 0 34px 10px rgba(255,176,66,.55)", elev };
   } else {
-    const nt = t >= 18.5 ? t : t + 24;
-    const mp = (nt - 18.5) / 11.5;
+    const mp = t > ctx.ss
+      ? (t - ctx.ss) / ((ctx.srNext + 24) - ctx.ss)
+      : (t + 24 - ctx.ssPrev) / ((ctx.sr + 24) - ctx.ssPrev);
     if (mp >= 0 && mp <= 1) {
       const elev = Math.sin(mp * Math.PI);
       body = { kind: "moon", x: 4 + mp * 88, y: 68 - elev * 48, op: 1,
@@ -2156,10 +2221,10 @@ function skySceneAt(t) {
            stars: mix(4), light: mix(5), glow, body,
            cloud: skyHexLerp(a[6], b[6], f), cloudOp: mix(7) };
 }
-function applySkyScene(t) {
+function applySkyScene(t, ctx) {
   const card = document.getElementById("dash-sky");
   if (!card) return;
-  const s = skySceneAt(t);
+  const s = skySceneAt(t, ctx);
   card.style.setProperty("--sky-top", s.top);
   card.style.setProperty("--sky-mid", s.mid);
   card.style.setProperty("--sky-bot", s.bot);
