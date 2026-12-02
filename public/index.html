@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-3">
+<link rel="stylesheet" href="/style.css?v=dec2-4">
 </head>
 <body>
 <div id="app"></div>
@@ -74,8 +74,9 @@ const T = {
     donutTitle:"এই মাসের অবস্থা", yearlyTitle:"বছরের মাসভিত্তিক চার্ট", chartBars:"বার", chartTrend:"ট্রেন্ড",
     chartTap:"মাসে চাপ দিলে বিস্তারিত খুলবে", completionRate:"সম্পন্নের হার", downloadPng:"PNG হিসেবে ডাউনলোড করুন", menuLabel:"মেনু",
     converter:"কনভার্টার", convCardSub:"সংখ্যা থেকে কথায় রূপান্তর ও লাইভ Currency রূপান্তর", ntwShort:"Number → Word", fxShort:"Currency Convert",
-    ntwTitle:"Number To Word (BDT ফরম্যাট)", ntwLabel:"টাকার পরিমাণ", ntwPh:"টাকার পরিমাণ লিখুন (যেমন 123456.50)", ntwFormatted:"ফরম্যাট করা সংখ্যা", ntwEmpty:"এখানে কথায় লেখা ফলাফল দেখা যাবে", copy:"কপি করুন", copied:"কপি হয়েছে",
-    fxTitle:"Currency Convert", fxAmtLabel:"পরিমাণ", fxAmtPh:"পরিমাণ লিখুন", from:"From (থেকে)", to:"To (তে)", swap:"অদলবদল (Swap)", rate:"হার", fxUpdated:"হার আপডেট", approxRate:"আনুমানিক / অফলাইন হার (Live হার পাওয়া যায়নি)", fxLoading:"লাইভ হার লোড হচ্ছে…", resultLbl:"ফলাফল",
+    ntwTitle:"সংখ্যা থেকে কথা (টাকা)", ntwLabel:"টাকার পরিমাণ", ntwPh:"যেমন: 123456.50", ntwFormatted:"সংখ্যা (বাংলাদেশি ফরম্যাটে)", wordsLabel:"কথায়", ntwEmpty:"উপরে পরিমাণ লিখলেই কথায় রূপ এখানে দেখা যাবে।", copy:"কপি করুন", copied:"কপি হয়েছে!",
+    converterIntro:"সংখ্যাকে কথায় রূপান্তর করুন (বাংলাদেশি টাকা ফরম্যাটে), আর লাইভ রেটে এক মুদ্রা থেকে আরেক মুদ্রায় হিসাব করুন।",
+    fxTitle:"মুদ্রা রূপান্তর (Currency Convert)", fxAmtLabel:"পরিমাণ", fxAmtPh:"যেমন: 100", from:"থেকে (From)", to:"তে (To)", swap:"From ও To মুদ্রা অদলবদল করুন", rate:"হার", fxUpdated:"রেট নেওয়া হয়েছে", approxRate:"আনুমানিক / অফলাইন হার (Live হার পাওয়া যায়নি)", fxLoading:"লাইভ হার লোড হচ্ছে…", resultLbl:"রূপান্তরিত পরিমাণ", fxEmpty:"পরিমাণ লিখলেই রূপান্তরিত মান এখানে দেখা যাবে।", liveRateNote:"লাইভ রেট (open.er-api.com)",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"পোস্টার — PNG",
     markDone:"Done করুন", markPending:"Pending করুন", dateNotes:"তারিখ / নোট", saveBtn:"সেভ করুন", notesPh:"নোট লিখুন...",
     prev:"আগের", next:"পরের", searchPh:"ডিপার্টমেন্টের নাম লিখে খুঁজুন...",
@@ -116,8 +117,9 @@ const T = {
     donutTitle:"This month", yearlyTitle:"Year by month", chartBars:"Bars", chartTrend:"Trend",
     chartTap:"Tap a month to open its details", completionRate:"Completion rate", downloadPng:"Download as PNG", menuLabel:"Menu",
     converter:"Converter", convCardSub:"Number to words in BDT format & live currency conversion", ntwShort:"Number → Word", fxShort:"Currency Convert",
-    ntwTitle:"Number To Word (BDT format)", ntwLabel:"Amount in Taka", ntwPh:"Enter amount (e.g. 123456.50)", ntwFormatted:"Formatted number", ntwEmpty:"The amount in words will appear here", copy:"Copy", copied:"Copied",
-    fxTitle:"Currency Convert", fxAmtLabel:"Amount", fxAmtPh:"Enter amount", from:"From", to:"To", swap:"Swap", rate:"Rate", fxUpdated:"Rate updated", approxRate:"Approximate / offline rate (live rate unavailable)", fxLoading:"Loading live rates…", resultLbl:"Result",
+    ntwTitle:"Number To Word (BDT)", ntwLabel:"Amount in taka", ntwPh:"e.g. 123456.50", ntwFormatted:"Number (Bangladeshi format)", wordsLabel:"In words", ntwEmpty:"The amount in words will appear here", copy:"Copy", copied:"Copied!",
+    converterIntro:"Turn a number into words in the Bangladeshi taka format, and convert between currencies at live rates.",
+    fxTitle:"Currency Convert", fxAmtLabel:"Amount", fxAmtPh:"e.g. 100", from:"From", to:"To", swap:"Swap the From and To currencies", rate:"Rate", fxUpdated:"Rate fetched", approxRate:"Approximate / offline rate (live rate unavailable)", fxLoading:"Loading live rates…", resultLbl:"Converted amount", fxEmpty:"Type an amount and the converted value will appear here.", liveRateNote:"Live rate (open.er-api.com)",
     export:"Export", excel:"Excel (.xls)", csv:"CSV", png:"PNG", jpg:"JPG", poster:"Poster — PNG",
     markDone:"Mark Done", markPending:"Back to Pending", dateNotes:"Date / Note", saveBtn:"Save", notesPh:"Write a note...",
     prev:"Prev", next:"Next", searchPh:"Search by department name...",
@@ -290,6 +292,7 @@ const ICON = {
   chartBar: ic('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v3M12 9v7M17 5v11"/>'),
   trending: ic('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>'),
   convert: ic('<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>'),
+  calculator: ic('<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>'),
   grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'),
   menu: ic('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   user: ic('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
@@ -555,6 +558,15 @@ function bindDashboard() {
        fails the built-in approximate USD table is used and the result
        is clearly labelled approximate / offline. */
 const FX_CURRENCIES = ["BDT", "USD", "EUR", "GBP", "INR", "AED", "SAR", "MYR", "SGD"];
+/* Symbols + English names, mirroring the artifact's CONV_CURRENCIES:
+   select options read "CODE — Name" and results read "SYMBOL amount CODE". */
+const FX_CURRENCY_META = {
+  BDT: { symbol: "৳", name: "Bangladeshi Taka" }, USD: { symbol: "$", name: "US Dollar" },
+  EUR: { symbol: "€", name: "Euro" }, GBP: { symbol: "£", name: "British Pound" },
+  INR: { symbol: "₹", name: "Indian Rupee" }, AED: { symbol: "د.إ", name: "UAE Dirham" },
+  SAR: { symbol: "ر.س", name: "Saudi Riyal" }, MYR: { symbol: "RM", name: "Malaysian Ringgit" },
+  SGD: { symbol: "S$", name: "Singapore Dollar" },
+};
 const FX_FALLBACK_USD = { USD: 1, BDT: 120, EUR: 0.92, GBP: 0.79, INR: 83.5, AED: 3.6725, SAR: 3.75, MYR: 4.70, SGD: 1.34 };
 let convNtwVal = "", convAmtVal = "", convFrom = "USD", convTo = "BDT";
 let fxData = null, fxPromise = null;
@@ -644,59 +656,98 @@ async function ensureFxRates() {
 }
 function converterView() {
   const L = t();
-  const opts = (sel) => FX_CURRENCIES.map(c => `<option value="${c}" ${c === sel ? "selected" : ""}>${c}</option>`).join("");
+  const opts = (sel) => FX_CURRENCIES.map(c => `<option value="${c}" ${c === sel ? "selected" : ""}>${c} — ${FX_CURRENCY_META[c].name}</option>`).join("");
   return `
-  <div class="pagehead">${backChip()}<h2>${ICON.convert} ${L.converter}</h2></div>
+  <div class="pagehead">${backChip()}<h2 class="conv-title">${ICON.calculator} ${L.converter}</h2></div>
+  <p class="conv-intro">${L.converterIntro}</p>
   <div class="conv-grid">
     <div class="card conv-card">
-      <h3 class="conv-h">${ICON.fileText} ${L.ntwTitle}</h3>
-      <label class="conv-label" for="ntw-input">${L.ntwLabel}</label>
-      <input id="ntw-input" type="text" inputmode="decimal" autocomplete="off" placeholder="${L.ntwPh}" value="${esc(convNtwVal)}">
-      <div class="conv-formatted"><span>${L.ntwFormatted}:</span> <b id="ntw-formatted">—</b></div>
-      <div class="conv-words" id="ntw-words">${L.ntwEmpty}</div>
-      <button class="btn ghost sm conv-copy" id="ntw-copy" type="button">${ICON.clipboard} ${L.copy}</button>
+      <h3 class="conv-h"><span class="conv-ic accent">${ICON.fileText}</span>${L.ntwTitle}</h3>
+      <div class="conv-field">
+        <label class="conv-label" for="ntw-input">${L.ntwLabel}</label>
+        <input class="conv-input" id="ntw-input" type="text" inputmode="decimal" autocomplete="off" placeholder="${L.ntwPh}" value="${esc(convNtwVal)}">
+      </div>
+      <div class="conv-resultbox">
+        <div id="ntw-filled" hidden>
+          <p class="conv-res-label">${L.ntwFormatted}</p>
+          <p class="conv-formatted-val"><b id="ntw-formatted">—</b> ৳</p>
+          <p class="conv-res-label conv-res-label-sp">${L.wordsLabel}</p>
+          <p class="conv-words" id="ntw-words">${L.ntwEmpty}</p>
+          <button class="conv-copybtn" id="ntw-copy" type="button">${ICON.clipboard} ${L.copy}</button>
+        </div>
+        <p class="conv-hint" id="ntw-hint">${L.ntwEmpty}</p>
+      </div>
     </div>
     <div class="card conv-card">
-      <h3 class="conv-h">${ICON.convert} ${L.fxTitle}</h3>
-      <label class="conv-label" for="fx-amt">${L.fxAmtLabel}</label>
-      <input id="fx-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="${L.fxAmtPh}" value="${esc(convAmtVal)}">
-      <div class="conv-selects">
-        <div class="conv-sel"><label class="conv-label" for="fx-from">${L.from}</label><select id="fx-from">${opts(convFrom)}</select></div>
-        <button class="btn ghost conv-swap" id="fx-swap" type="button" aria-label="${L.swap}" title="${L.swap}">${ICON.convert}</button>
-        <div class="conv-sel"><label class="conv-label" for="fx-to">${L.to}</label><select id="fx-to">${opts(convTo)}</select></div>
+      <h3 class="conv-h"><span class="conv-ic green">${ICON.convert}</span>${L.fxTitle}</h3>
+      <div class="conv-field">
+        <label class="conv-label" for="fx-amt">${L.fxAmtLabel}</label>
+        <input class="conv-input" id="fx-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="${L.fxAmtPh}" value="${esc(convAmtVal)}">
       </div>
-      <div class="conv-result"><span>${L.resultLbl}:</span> <b id="fx-result">—</b></div>
-      <div class="conv-meta" id="fx-rate"></div>
-      <div class="conv-meta" id="fx-meta">${L.fxLoading}</div>
+      <div class="conv-fxrow">
+        <div class="conv-field">
+          <label class="conv-label" for="fx-from">${L.from}</label>
+          <select class="conv-select" id="fx-from">${opts(convFrom)}</select>
+        </div>
+        <button class="conv-swapbtn" id="fx-swap" type="button" aria-label="${L.swap}" title="${L.swap}">${ICON.convert}</button>
+        <div class="conv-field">
+          <label class="conv-label" for="fx-to">${L.to}</label>
+          <select class="conv-select" id="fx-to">${opts(convTo)}</select>
+        </div>
+      </div>
+      <div class="conv-resultbox">
+        <div id="fx-filled" hidden>
+          <p class="conv-res-label">${L.resultLbl}</p>
+          <p class="conv-result-val"><b id="fx-result">—</b></p>
+          <p class="conv-rate" id="fx-rate"></p>
+        </div>
+        <p class="conv-hint" id="fx-hint">${L.fxEmpty}</p>
+        <p class="conv-note" id="fx-meta">${L.fxLoading}</p>
+      </div>
     </div>
   </div>`;
 }
 function updateNtw() {
   const fEl = $("#ntw-formatted"), wEl = $("#ntw-words");
   if (!fEl || !wEl) return;
+  const filled = $("#ntw-filled"), hint = $("#ntw-hint");
   const v = parseAmount(convNtwVal);
-  if (v === null) { fEl.textContent = "—"; wEl.textContent = t().ntwEmpty; return; }
+  if (v === null) {
+    fEl.textContent = "—"; wEl.textContent = t().ntwEmpty;
+    if (filled) filled.hidden = true;
+    if (hint) hint.hidden = false;
+    return;
+  }
   fEl.textContent = num(formatBD(v, 2));
   wEl.textContent = numberToWordsBD(v);
+  if (filled) filled.hidden = false;
+  if (hint) hint.hidden = true;
 }
 function updateFx() {
   const rEl = $("#fx-result"), rateEl = $("#fx-rate"), metaEl = $("#fx-meta");
   if (!rEl) return;
   const L = t(), v = parseAmount(convAmtVal);
-  if (!fxData) { if (metaEl) metaEl.textContent = L.fxLoading; rEl.textContent = "—"; if (rateEl) rateEl.textContent = ""; return; }
+  const filled = $("#fx-filled"), hint = $("#fx-hint");
+  const showFilled = (on) => { if (filled) filled.hidden = !on; if (hint) hint.hidden = on; };
+  if (!fxData) { if (metaEl) { metaEl.textContent = L.fxLoading; metaEl.classList.remove("approx"); } rEl.textContent = "—"; if (rateEl) rateEl.textContent = ""; showFilled(false); return; }
   const rate = fxData.rates[convTo] / fxData.rates[convFrom];
-  if (rateEl) rateEl.textContent = `${L.rate}: 1 ${convFrom} = ${formatRate(rate)} ${convTo}`;
-  if (metaEl) metaEl.textContent = fxData.source === "live" ? `${L.fxUpdated}: ${fxData.time}` : L.approxRate;
-  if (v === null) { rEl.textContent = "—"; return; }
+  if (rateEl) rateEl.textContent = `1 ${convFrom} = ${formatRate(rate)} ${convTo}`;
+  if (metaEl) {
+    metaEl.textContent = fxData.source === "live" ? `${L.liveRateNote} • ${L.fxUpdated}: ${fxData.time}` : L.approxRate;
+    metaEl.classList.toggle("approx", fxData.source !== "live");
+  }
+  if (v === null) { rEl.textContent = "—"; showFilled(false); return; }
   const out = fxConvert(v, convFrom, convTo, fxData.rates);
-  rEl.textContent = `${convTo} ${out.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  rEl.textContent = `${FX_CURRENCY_META[convTo].symbol} ${out.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${convTo}`;
+  showFilled(true);
 }
 function bindConverter() {
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
   const ni = $("#ntw-input");
   ni.addEventListener("input", () => { convNtwVal = ni.value; updateNtw(); });
   updateNtw();
-  $("#ntw-copy").onclick = async () => {
+  const copyBtn = $("#ntw-copy");
+  copyBtn.onclick = async () => {
     const w = $("#ntw-words").textContent;
     if (!w || w === t().ntwEmpty) return;
     let done = false;
@@ -708,6 +759,9 @@ function bindConverter() {
       ta.remove();
     }
     toast(t().copied);
+    const orig = copyBtn.innerHTML;
+    copyBtn.innerHTML = `${ICON.check} ${t().copied}`;
+    setTimeout(() => { copyBtn.innerHTML = orig; }, 2000);
   };
   const amt = $("#fx-amt"), from = $("#fx-from"), to = $("#fx-to");
   amt.addEventListener("input", () => { convAmtVal = amt.value; updateFx(); });
