@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-13">
+<link rel="stylesheet" href="/style.css?v=dec2-14">
 </head>
 <body>
 <div id="app"></div>
@@ -26,9 +26,17 @@ const state = {
   theme: localStorage.getItem("odw-theme") || "light",
   color: localStorage.getItem("odw-color-theme") || "indigo",
   view: "dashboard",
-  convTool: null, // converter sub-page: null = hub, else "ntw" | "fx" | "img" | "merge"
+  convTool: null, // converter sub-page: null = hub, else a tool key (see converterView)
   profile: null,
-  departments: [], meetings: [], yearMeetings: [], yearCache: {}, todos: [], legal: [],
+  departments: [], meetings: [], yearMeetings: [], yearCache: {}, todos: [], legal: [], notices: [], diary: [],
+  calDay: null, // calendar page: selected day (YYYY-MM-DD) or null
+  noticeEditId: null, // notice page: notice being edited inline
+  deptId: null, // department detail page: department being shown
+  dirSearch: "", // directory page filter
+  contactEditId: null, // directory/dept page: department whose contact form is open
+  minutesId: null, // meeting page: department whose minutes dialog is open
+  exportKind: null, // meeting page: export format awaiting Download/Share choice
+  diaryOpenId: null, diaryEditId: null, // legal page: expanded diary / entry being edited
   year: new Date().getFullYear(), month: new Date().getMonth(),
   menuOpen: false, drawerOpen: false, search: "", filter: "all", editId: null, renameId: null, chartMode: "bars",
 };
@@ -91,6 +99,33 @@ const T = {
     summary:(y)=>`${num(y)} সালের মাসভিত্তিক সারসংক্ষেপ`, deptMgmt:"ডিপার্টমেন্ট ব্যবস্থাপনা",
     addDeptBtn:"যোগ করুন", rename:"নাম বদলান", deptNamePh:"ডিপার্টমেন্টের নাম", newDeptPh:"নতুন ডিপার্টমেন্টের নাম",
     confirmDelete:"মুছে ফেলতে চান তো?", legalEmpty:"কোনো কার্ড নেই।", saveFail:"সেভ করা যায়নি — আবার চেষ্টা করুন",
+    dueDate:"শেষ তারিখ", dueToday:"আজই শেষ তারিখ", overdue:(d)=>`${num(d)} দিন পেরিয়ে গেছে`, dueIn:(d)=>`আর ${num(d)} দিন বাকি`,
+    remindersTitle:"আসন্ন ডেডলাইন", noReminders:"কোনো আসন্ন ডেডলাইন নেই।",
+    notice:"নোটিশ", addNotice:"নতুন নোটিশ যোগ করুন", noticeTitlePh:"নোটিশের শিরোনাম", noticeBodyPh:"নোটিশের বিস্তারিত লিখুন...", noticeDate:"তারিখ",
+    pinnedLbl:"পিন করা", pin:"পিন করুন", unpin:"পিন খুলুন", editLbl:"সম্পাদনা", noticeEmpty:"কোনো নোটিশ নেই।",
+    noticeLatest:"সর্বশেষ নোটিশ", noticeAll:"সব নোটিশ দেখুন",
+    calendarPg:"ক্যালেন্ডার", calNoMeets:"এই দিনে কোনো মিটিং হয়নি।", calMeetsOn:(d)=>`${d}-তে মিটিং হয়েছে`,
+    vsLastMonth:"গত মাসের তুলনায়", mostRegular:"সবচেয়ে নিয়মিত", mostMissed:"সবচেয়ে বেশি বাদ পড়েছে", monthsDone:(d,t)=>`${num(t)} মাসের মধ্যে ${num(d)} মাসে হয়েছে`, monthsMissed:(m,t)=>`${num(t)} মাসের মধ্যে ${num(m)} মাসে হয়নি`,
+    reportBtn:"মাসের রিপোর্ট (PDF)", reportMaking:"রিপোর্ট তৈরি হচ্ছে…", reportChartsNote:"(চার্ট ছবি যোগ করা যায়নি)",
+    expDownload:"ডাউনলোড", expShare:"Share (WhatsApp)", shareNote:"ফাইলটি ডাউনলোড হয়েছে — WhatsApp-এ attach করে পাঠান।",
+    shareMsg:(mo, y, d, p) => `Monthly Meeting — ${mo} ${y}: Done ${d}, Pending ${p}`,
+    hearingToday:"আজই শুনানি!", hearingTomorrow:"আগামীকাল শুনানি", hearingIn:(d)=>`${num(d)} দিন পর শুনানি`,
+    urgent:"জরুরি", markUrgent:"জরুরি করুন", removeUrgent:"জরুরি সরান",
+    splitPdfTitle:"PDF ভাগ করুন (Split PDF)", splitPick:"PDF ফাইল বেছে নিন", splitRangeLbl:"পেজের পরিসর (যেমন 1-3,5)", splitRangePh:"1-3,5", splitBtn:"ভাগ করা PDF ডাউনলোড", splitInvalid:"পরিসরটি ঠিকমতো লিখুন (যেমন 1-3,5)।", splitPages:(n)=>`মোট পেজ: ${num(n)}`,
+    pagesPdfTitle:"PDF পেজ সাজান (Rotate / Delete)", pagesPick:"PDF ফাইল বেছে নিন", pageN:(n)=>`পেজ ${num(n)}`, rotateLbl:"ঘোরান", delPage:"মুছুন", restorePage:"ফেরান", deletedLbl:"মুছে ফেলা", pagesSave:"PDF ডাউনলোড", pagesEmpty:"এখনো কোনো PDF বেছে নেওয়া হয়নি।", pagesAllDeleted:"সব পেজ মুছে ফেলা হয়েছে — অন্তত একটি পেজ রাখুন।",
+    dateCalcTitle:"তারিখের হিসাব (Date Calculator)", dcFrom:"প্রথম তারিখ", dcTo:"দ্বিতীয় তারিখ", dcDaysBetween:"দুই তারিখের মধ্যে দিন", dcBase:"তারিখ", dcDays:"দিন সংখ্যা (+ / −)", dcResult:"ফলাফল তারিখ", dcDaysUnit:"দিন",
+    vatTitle:"VAT হিসাব (VAT Calculator)", vatAmt:"পরিমাণ", vatRate:"VAT হার (%)", vatAddMode:"VAT যোগ করুন (Net → Gross)", vatExtractMode:"VAT বের করুন (Gross → Net)", netLbl:"Net (VAT ছাড়া)", vatLbl:"VAT", grossLbl:"Gross (VAT সহ)",
+    backupTitle:"Backup ও Restore", backupNote:"সব তথ্যের (Department, Meeting, To-Do, Legal, Notice, Profile) একটি JSON ফাইল ডাউনলোড হবে — Password এতে থাকে না। Restore করলে বর্তমান তথ্য ফাইলের তথ্য দিয়ে বদলে যাবে; Password বদলাবে না।",
+    backupDl:"Backup ডাউনলোড", restoreBtn:"Restore করুন", restorePick:"Backup ফাইল বেছে নিন", restoreConfirm:"Restore করলে বর্তমান সব তথ্য বদলে যাবে। নিশ্চিত তো?", restoreOk:"Restore সম্পন্ন হয়েছে", restoreBad:"ফাইলটি ঠিকমতো Backup ফাইল নয়।",
+    searchPh:"Department, মামলা, কাজ, নোটিশ খুঁজুন…", searchNone:"কিছু পাওয়া যায়নি", searchTool:"Tool", searchDept:"Department", searchCase:"মামলা", searchTask:"কাজ", searchNotice:"নোটিশ", searchMinutes:"কার্যবিবরণী",
+    directory:"ডিরেক্টরি", dirSearchPh:"Department বা যোগাযোগের নামে খুঁজুন...", contactPerson:"যোগাযোগের ব্যক্তি", contactPhone:"মোবাইল", contactEmail:"ইমেইল",
+    call:"কল করুন", mail:"মেইল করুন", noContact:"যোগাযোগের তথ্য নেই", deptContact:"যোগাযোগ", deptHistory:"এই বছরের মিটিং ইতিহাস", deptYearChart:"মাসভিত্তিক চিত্র",
+    minutes:"কার্যবিবরণী (Minutes)", minutesPh:"মিটিংয়ের কার্যবিবরণী লিখুন...", minutesSave:"কার্যবিবরণী সেভ করুন", minutesBtn:"Minutes",
+    diary:"মামলার ডায়েরি (Case Diary)", diaryAdd:"এন্ট্রি যোগ করুন", advocate:"আইনজীবী", diaryNotePh:"নোট লিখুন...", diaryEmpty:"কোনো এন্ট্রি নেই।", diaryDate:"তারিখ",
+    compTitle:"ছবি Compress / Resize", compPick:"ছবি বেছে নিন", compQuality:"Quality (%)", compMaxW:"সর্বোচ্চ প্রস্থ", compOrig:"আসল", compNew:"নতুন", compDownload:"ডাউনলোড", compProcess:"Compress করুন", compFmt:"ফরম্যাট", compFail:"ছবিটি প্রসেস করা যায়নি।",
+    qrTitle:"QR Code", qrPh:"লেখা বা লিংক লিখুন...", qrDownload:"QR PNG ডাউনলোড", qrLibErr:"QR লাইব্রেরি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", qrEmpty:"লেখা লিখলেই QR Code এখানে দেখা যাবে।",
+    wmTitle:"PDF Watermark", wmPick:"PDF ফাইল বেছে নিন", wmText:"Watermark লেখা", wmOpacity:"Opacity (%)", wmBtn:"Watermark দিয়ে ডাউনলোড", wmNoFile:"আগে একটি PDF ফাইল বেছে নিন।",
+    wxToday:"আজকের আবহাওয়া (ঢাকা)", wxRain:"বৃষ্টির সম্ভাবনা",
   },
   en: { dash:"Dashboard", meeting:"Monthly Meeting", legal:"Legal", depts:"Departments",
     dashTitle:"Office Work", tzCaption:"Dhaka, Bangladesh • GMT+6",
@@ -137,6 +172,33 @@ const T = {
     summary:(y)=>`${y} month-by-month summary`, deptMgmt:"Department management",
     addDeptBtn:"Add", rename:"Rename", deptNamePh:"Department name", newDeptPh:"New department name",
     confirmDelete:"Delete this?", legalEmpty:"No cards.", saveFail:"Couldn't save — please try again",
+    dueDate:"Due date", dueToday:"Due today", overdue:(d)=>`Overdue by ${d} day${d === 1 ? "" : "s"}`, dueIn:(d)=>`Due in ${d} day${d === 1 ? "" : "s"}`,
+    remindersTitle:"Upcoming deadlines", noReminders:"No upcoming deadlines.",
+    notice:"Notice", addNotice:"Add a new notice", noticeTitlePh:"Notice title", noticeBodyPh:"Write the notice details...", noticeDate:"Date",
+    pinnedLbl:"Pinned", pin:"Pin", unpin:"Unpin", editLbl:"Edit", noticeEmpty:"No notices.",
+    noticeLatest:"Latest notices", noticeAll:"View all notices",
+    calendarPg:"Calendar", calNoMeets:"No meetings were held on this day.", calMeetsOn:(d)=>`Meetings held on ${d}`,
+    vsLastMonth:"vs last month", mostRegular:"Most regular", mostMissed:"Most missed", monthsDone:(d,t)=>`Done in ${d} of ${t} months`, monthsMissed:(m,t)=>`Missed ${m} of ${t} months`,
+    reportBtn:"Month Report (PDF)", reportMaking:"Preparing report…", reportChartsNote:"(chart images could not be embedded)",
+    expDownload:"Download", expShare:"Share (WhatsApp)", shareNote:"File downloaded — attach it in WhatsApp to send it.",
+    shareMsg:(mo, y, d, p) => `Monthly Meeting — ${mo} ${y}: Done ${d}, Pending ${p}`,
+    hearingToday:"Hearing today!", hearingTomorrow:"Hearing tomorrow", hearingIn:(d)=>`Hearing in ${d} days`,
+    urgent:"Urgent", markUrgent:"Mark urgent", removeUrgent:"Remove urgent",
+    splitPdfTitle:"Split PDF", splitPick:"Choose a PDF file", splitRangeLbl:"Page range (e.g. 1-3,5)", splitRangePh:"1-3,5", splitBtn:"Download split PDF", splitInvalid:"Enter a valid range (e.g. 1-3,5).", splitPages:(n)=>`Total pages: ${n}`,
+    pagesPdfTitle:"PDF Pages (Rotate / Delete)", pagesPick:"Choose a PDF file", pageN:(n)=>`Page ${n}`, rotateLbl:"Rotate", delPage:"Delete", restorePage:"Restore", deletedLbl:"Deleted", pagesSave:"Download PDF", pagesEmpty:"No PDF chosen yet.", pagesAllDeleted:"All pages are deleted — keep at least one page.",
+    dateCalcTitle:"Date Calculator", dcFrom:"First date", dcTo:"Second date", dcDaysBetween:"Days between the two dates", dcBase:"Date", dcDays:"Number of days (+ / −)", dcResult:"Resulting date", dcDaysUnit:"days",
+    vatTitle:"VAT Calculator", vatAmt:"Amount", vatRate:"VAT rate (%)", vatAddMode:"Add VAT (Net → Gross)", vatExtractMode:"Extract VAT (Gross → Net)", netLbl:"Net (without VAT)", vatLbl:"VAT", grossLbl:"Gross (with VAT)",
+    backupTitle:"Backup & Restore", backupNote:"Downloads one JSON file with all data (Departments, Meetings, To-Do, Legal, Notices, Profile) — the password is never included. Restoring replaces the current data with the file's data; your password does not change.",
+    backupDl:"Download backup", restoreBtn:"Restore", restorePick:"Choose a backup file", restoreConfirm:"Restoring will replace ALL current data. Are you sure?", restoreOk:"Restore complete", restoreBad:"That file is not a valid backup file.",
+    searchPh:"Search departments, cases, tasks, notices…", searchNone:"No matches", searchTool:"Tool", searchDept:"Department", searchCase:"Case", searchTask:"Task", searchNotice:"Notice", searchMinutes:"Minutes",
+    directory:"Directory", dirSearchPh:"Search by department or contact name...", contactPerson:"Contact person", contactPhone:"Mobile", contactEmail:"Email",
+    call:"Call", mail:"Mail", noContact:"No contact info yet", deptContact:"Contact", deptHistory:"This year's meeting history", deptYearChart:"Month-by-month chart",
+    minutes:"Meeting Minutes", minutesPh:"Write the meeting minutes...", minutesSave:"Save minutes", minutesBtn:"Minutes",
+    diary:"Case Diary", diaryAdd:"Add entry", advocate:"Advocate", diaryNotePh:"Write a note...", diaryEmpty:"No entries yet.", diaryDate:"Date",
+    compTitle:"Image Compress / Resize", compPick:"Choose images", compQuality:"Quality (%)", compMaxW:"Max width", compOrig:"Original", compNew:"New", compDownload:"Download", compProcess:"Compress", compFmt:"Format", compFail:"Could not process this image.",
+    qrTitle:"QR Code", qrPh:"Type text or a link...", qrDownload:"Download QR PNG", qrLibErr:"Could not load the QR library — check your internet connection and try again.", qrEmpty:"Type something and the QR code will appear here.",
+    wmTitle:"PDF Watermark", wmPick:"Choose a PDF file", wmText:"Watermark text", wmOpacity:"Opacity (%)", wmBtn:"Download with watermark", wmNoFile:"Choose a PDF file first.",
+    wxToday:"Today's weather (Dhaka)", wxRain:"Rain chance",
   },
 };
 const t = () => T[state.lang];
@@ -168,11 +230,15 @@ async function loadAll() {
   // meetings used to be fetched only after the four calls above finished,
   // adding a whole extra round-trip to every login.
   const year = state.year;
-  const [departments, todos, legal, profile, yearRows] = await Promise.all([
+  const [departments, todos, legal, profile, notices, diary, yearRows] = await Promise.all([
     api("/api/departments"), api("/api/todos"), api("/api/legal"), api("/api/profile"),
+    api("/api/notices").catch(() => []),
+    api("/api/legal/diary").catch(() => []),
     state.yearCache[year] ? Promise.resolve(state.yearCache[year]) : api(`/api/meetings/all?year=${year}`),
   ]);
   state.departments = departments; state.todos = todos; state.legal = legal; state.profile = profile;
+  state.notices = Array.isArray(notices) ? notices : [];
+  state.diary = Array.isArray(diary) ? diary : [];
   state.yearCache[year] = yearRows;
   deriveMonth();
 }
@@ -211,6 +277,46 @@ function fmtDate(iso) {
     : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+/* Today's date in Asia/Dhaka as YYYY-MM-DD — the reference "today" for
+   due-date and hearing reminder classification (the app is Dhaka-based,
+   whatever the device timezone is). */
+function dhakaTodayISO() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+}
+/* Whole days from ISO date a to ISO date b (b - a), timezone-safe. */
+function daysBetweenISO(a, b) {
+  const pa = Date.parse(a + "T00:00:00Z"), pb = Date.parse(b + "T00:00:00Z");
+  if (isNaN(pa) || isNaN(pb)) return null;
+  return Math.round((pb - pa) / 86400000);
+}
+/* To-Do deadline classification: null when there is nothing to flag
+   (no due date, already done, or due more than 3 days away). */
+function todoDueStatus(todo, today = dhakaTodayISO()) {
+  if (!todo || !todo.due_date || todo.done) return null;
+  const d = daysBetweenISO(today, todo.due_date);
+  if (d === null) return null;
+  if (d < 0) return { kind: "overdue", days: -d };
+  if (d === 0) return { kind: "today", days: 0 };
+  if (d <= 3) return { kind: "soon", days: d };
+  return null;
+}
+/* Hearing reminder classification from a card's stored next_hearing:
+   null when no hearing is stored or it is more than 3 days away. */
+function hearingStatus(card, today = dhakaTodayISO()) {
+  if (!card || !card.next_hearing) return null;
+  const d = daysBetweenISO(today, card.next_hearing);
+  if (d === null || d < 0 || d > 3) return null;
+  if (d === 0) return { kind: "today", days: 0 };
+  if (d === 1) return { kind: "tomorrow", days: 1 };
+  return { kind: "soon", days: d };
+}
+function hearingBadgeHTML(card) {
+  const s = hearingStatus(card);
+  if (!s) return "";
+  const L = t();
+  const txt = s.kind === "today" ? L.hearingToday : s.kind === "tomorrow" ? L.hearingTomorrow : L.hearingIn(s.days);
+  return `<span class="badge ${s.days <= 1 ? "hearing-hot" : "hearing-soon"}">${ICON.alert} ${txt}</span>`;
+}
 /* "Last checked" timestamp: full date + time in Asia/Dhaka. Stored values are
    ISO datetimes; old date-only rows fall back to the plain date. */
 function fmtChecked(iso) {
@@ -277,10 +383,22 @@ function restoreMeeting(deptId, snap) {
   put(state.meetings, snap.cur); put(state.yearMeetings, snap.yr);
 }
 function applyMeeting(deptId, done, date, notes) {
-  const row = { dept_id: deptId, year: state.year, month: state.month + 1, done: done ? 1 : 0, date: date || null, notes: notes || "" };
+  // Minutes are edited separately and must survive done/date/notes updates.
+  const prev = state.meetings.find(m => m.dept_id === deptId && m.year === state.year && m.month === state.month + 1)
+    || state.yearMeetings.find(m => m.dept_id === deptId && m.year === state.year && m.month === state.month + 1);
+  const row = { dept_id: deptId, year: state.year, month: state.month + 1, done: done ? 1 : 0, date: date || null, notes: notes || "", minutes: prev ? (prev.minutes ?? null) : null };
   for (const list of [state.meetings, state.yearMeetings]) {
     const i = findMeetingIdx(list, deptId);
     if (i >= 0) list[i] = row; else list.push(row);
+  }
+  state.yearCache[state.year] = state.yearMeetings;
+}
+/* Set just the minutes of one month row, in every local list that has it. */
+function applyMinutes(deptId, year, month, minutes) {
+  for (const list of [state.meetings, state.yearMeetings, ...(state.yearCache[year] && state.yearCache[year] !== state.yearMeetings ? [state.yearCache[year]] : [])]) {
+    const i = list.findIndex(m => m.dept_id === deptId && m.year === year && m.month === month);
+    if (i >= 0) list[i] = { ...list[i], minutes };
+    else if (list === state.yearMeetings && year === state.year) list.push({ dept_id: deptId, year, month, done: 0, date: null, notes: "", minutes });
   }
 }
 
@@ -322,6 +440,17 @@ const ICON = {
   copy: ic('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'),
   arrowUR: ic('<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'),
   grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'),
+  bell: ic('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
+  pin: ic('<path d="M12 17v5"/><path d="M9.5 3h5a1 1 0 0 1 1 1v5.2l2.2 2.3a1 1 0 0 1-.7 1.5H7a1 1 0 0 1-.7-1.5L8.5 9.2V4a1 1 0 0 1 1-1z"/>'),
+  calDays: ic('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>'),
+  scissors: ic('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/>'),
+  rotate: ic('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+  percent: ic('<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>'),
+  archive: ic('<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'),
+  search: ic('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+  book: ic('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>'),
+  phone: ic('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>'),
+  mail: ic('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'),
   menu: ic('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   user: ic('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
   gear: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
@@ -336,6 +465,70 @@ function langSwitch() {
 function bindChrome() {
   document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { state.lang = b.dataset.lang; localStorage.setItem("odw-lang", state.lang); render(); });
   const tb = $("#themeBtn"); if (tb) tb.onclick = () => { state.theme = state.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = state.theme; localStorage.setItem("odw-theme", state.theme); render(); };
+  bindSearch();
+}
+/* ================= global search =================
+   One search box in the top bar over already-loaded state: departments,
+   legal cases, To-Do tasks, notices and the eight converter tools.
+   Enter (or a click) navigates to the matching page. */
+function convToolsIndex() {
+  const L = t();
+  return [
+    { tool: "ntw", title: L.ntwTitle }, { tool: "fx", title: L.fxTitle },
+    { tool: "img", title: L.imgPdfTitle }, { tool: "merge", title: L.mergePdfTitle },
+    { tool: "split", title: L.splitPdfTitle }, { tool: "pages", title: L.pagesPdfTitle },
+    { tool: "datecalc", title: L.dateCalcTitle }, { tool: "vat", title: L.vatTitle },
+    { tool: "imgcomp", title: L.compTitle }, { tool: "qr", title: L.qrTitle },
+    { tool: "watermark", title: L.wmTitle },
+  ];
+}
+function searchMatches(q) {
+  q = String(q || "").trim().toLowerCase();
+  if (!q) return [];
+  const L = t(), out = [];
+  const has = (s) => String(s || "").toLowerCase().includes(q);
+  state.departments.forEach(d => { if (has(d.name)) out.push({ label: d.name, sub: L.searchDept, view: "dept", deptId: d.id }); });
+  state.legal.forEach(c => { if (has(c.name)) out.push({ label: c.name, sub: L.searchCase, view: "legal" }); });
+  state.todos.forEach(x => { if (has(x.text)) out.push({ label: x.text, sub: L.searchTask, view: "dashboard" }); });
+  state.notices.forEach(n => { if (has(n.title) || has(n.body)) out.push({ label: n.title, sub: L.searchNotice, view: "notice" }); });
+  // meeting minutes + notes are searchable too; a hit opens the department page
+  const seenDept = new Set(out.filter(r => r.view === "dept").map(r => r.deptId));
+  Object.values(state.yearCache).flat().forEach(m => {
+    if (seenDept.has(m.dept_id)) return;
+    if (has(m.minutes) || has(m.notes)) {
+      const d = state.departments.find(x => x.id === m.dept_id);
+      if (d) { out.push({ label: d.name, sub: L.searchMinutes, view: "dept", deptId: d.id }); seenDept.add(m.dept_id); }
+    }
+  });
+  convToolsIndex().forEach(x => { if (has(x.title)) out.push({ label: x.title, sub: L.searchTool, view: "converter", tool: x.tool }); });
+  return out.slice(0, 8);
+}
+function goSearchResult(r) {
+  if (!r) return;
+  state.view = r.view;
+  if (r.view === "converter") state.convTool = r.tool || null;
+  if (r.view === "dept" && r.deptId) state.deptId = r.deptId;
+  state.menuOpen = false; state.drawerOpen = false;
+  render();
+}
+function bindSearch() {
+  const inp = $("#gs-input"), box = $("#gs-results");
+  if (!inp || !box) return;
+  const close = () => { box.hidden = true; box.innerHTML = ""; };
+  inp.addEventListener("input", () => {
+    if (!inp.value.trim()) { close(); return; }
+    const ms = searchMatches(inp.value);
+    box.innerHTML = ms.length
+      ? ms.map((m, i) => `<button type="button" class="gs-item" data-gs="${i}"><span class="gs-kind">${esc(m.sub)}</span><span class="gs-label">${esc(m.label)}</span></button>`).join("")
+      : `<div class="gs-none">${t().searchNone}</div>`;
+    box.hidden = false;
+    box.querySelectorAll("[data-gs]").forEach(b => b.addEventListener("mousedown", (e) => { e.preventDefault(); goSearchResult(ms[Number(b.dataset.gs)]); }));
+  });
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { const ms = searchMatches(inp.value); if (ms.length) { e.preventDefault(); goSearchResult(ms[0]); } }
+    if (e.key === "Escape") close();
+  });
+  inp.addEventListener("blur", () => setTimeout(close, 150));
 }
 function loginView(passwordSet) {
   const L = t();
@@ -379,20 +572,22 @@ function loginView(passwordSet) {
 
 /* ================= app shell =================
    Desktop: 240px left sidebar (brand, icon nav, profile chip at the bottom
-   whose menu opens upward) + main column with a slim top bar (page title,
-   BEN/Eng switch). Mobile: fixed top bar with hamburger; the sidebar turns
-   into a slide-in drawer over a dimmed scrim. */
+   whose menu opens upward) + main column with a slim top bar (breadcrumb,
+   big page title on the Dashboard only, BEN/Eng switch). Mobile: fixed top
+   bar with hamburger; the sidebar turns into a slide-in drawer over a
+   dimmed scrim. */
 function shell(content, animate) {
   const L = t(), p = state.profile || {};
   const initial = esc((p.name || "S").trim().charAt(0).toUpperCase() || "S");
   const avatar = p.photo ? `<img src="${p.photo}" alt="">` : initial;
   const brandTitle = state.lang === 'bn' ? "অফিস ড্যাশবোর্ড" : "Office Dashboard";
-  const titles = { dashboard: L.dash, meeting: L.meeting, legal: L.legal, converter: L.converter, departments: L.depts, profile: L.myProfile, settings: L.settings };
-  // On a converter tool sub-page the top bar shows the tool's own name.
-  if (state.view === "converter" && state.convTool) {
-    const toolTitles = { ntw: L.ntwTitle, fx: L.fxTitle, img: L.imgPdfTitle, merge: L.mergePdfTitle };
-    if (toolTitles[state.convTool]) titles.converter = toolTitles[state.convTool];
-  }
+  // The top bar's big page title is rendered ONLY on the Dashboard. Every
+  // inner page (Monthly Meeting, Legal, Converter hub + tool sub-pages,
+  // Departments, My Profile, Settings) renders its own heading beside its
+  // back chip, so also printing the title here showed it twice — the user
+  // asked for the upper one to be deleted (Dec 2). The breadcrumb line
+  // above the title stays on all pages.
+  const showTopTitle = state.view === "dashboard";
   const navItem = (v, icon, label) => `<button data-view="${v}" class="${state.view===v?'on':''}">${icon}<span>${label}</span>${state.view===v?'<span class="nav-dot"></span>':''}</button>`;
   const menu = (cls) => state.menuOpen ? `<div class="dropdown ${cls}">
       <button data-act="profile">${ICON.user}<span>${L.myProfile}</span></button>
@@ -408,7 +603,7 @@ function shell(content, animate) {
         <div><div class="htitle">${brandTitle}</div><div class="hsub">Office Daily Work Dashboard</div></div>
       </div>
       <div class="sb-menu-label">${L.menuLabel}</div>
-      <nav class="sb-nav">${navItem("dashboard", ICON.grid, L.dash)}${navItem("meeting", ICON.calendar, L.meeting)}${navItem("legal", ICON.scales, L.legal)}${navItem("converter", ICON.convert, L.converter)}</nav>
+      <nav class="sb-nav">${navItem("dashboard", ICON.grid, L.dash)}${navItem("meeting", ICON.calendar, L.meeting)}${navItem("calendar", ICON.calDays, L.calendarPg)}${navItem("legal", ICON.scales, L.legal)}${navItem("notice", ICON.bell, L.notice)}${navItem("converter", ICON.convert, L.converter)}${navItem("directory", ICON.book, L.directory)}</nav>
       <div class="sb-foot">
         <button class="profile-chip" data-profile-btn>
           <span class="avatar sm">${avatar}</span>
@@ -433,8 +628,9 @@ function shell(content, animate) {
       <div class="topbar">
         <div>
           <div class="crumb">${state.lang === 'bn' ? "অফিস ড্যাশবোর্ড" : "OFFICE DASHBOARD"} / ${MONTHS[state.lang][state.month]} ${num(state.year)}</div>
-          <h1 class="pagetitle">${titles[state.view] || L.dash}</h1>
+          ${showTopTitle ? `<h1 class="pagetitle">${L.dash}</h1>` : ""}
         </div>
+        <div class="globsearch"><span class="gs-ic">${ICON.search}</span><input id="gs-input" placeholder="${L.searchPh}" autocomplete="off"><div class="gs-results" id="gs-results" hidden></div></div>
         <div class="hspace"></div>
         <div class="topbar-lang">${langSwitch()}</div>
       </div>
@@ -456,6 +652,45 @@ function shell(content, animate) {
 const backChip = () => `<button class="chip" data-back>${ICON.back} ${t().back}</button>`;
 
 /* ================= dashboard ================= */
+/* Dhaka weather (Open-Meteo, no key needed): fetched when the
+   Dashboard loads, cached ~30 minutes. On ANY failure the element
+   simply stays empty — never an error box. */
+let weatherCache = null;
+const WX_LABELS = {
+  bn: [[0, "পরিষ্কার আকাশ"], [1, "প্রায় পরিষ্কার"], [2, "আংশিক মেঘলা"], [3, "মেঘলা"], [45, "কুয়াশা"], [48, "কুয়াশা"], [51, "হালকা গুঁড়ি বৃষ্টি"], [53, "গুঁড়ি বৃষ্টি"], [55, "গুঁড়ি বৃষ্টি"], [61, "হালকা বৃষ্টি"], [63, "বৃষ্টি"], [65, "ভারী বৃষ্টি"], [66, "বৃষ্টি"], [67, "বৃষ্টি"], [71, "তুষার"], [73, "তুষার"], [75, "তুষার"], [77, "তুষার"], [80, "হালকা ঝড়বৃষ্টি"], [81, "ঝড়বৃষ্টি"], [82, "প্রবল ঝড়বৃষ্টি"], [85, "তুষার"], [86, "তুষার"], [95, "বজ্রঝড়"], [96, "বজ্রঝড়"], [99, "বজ্রঝড়"]],
+  en: [[0, "Clear sky"], [1, "Mainly clear"], [2, "Partly cloudy"], [3, "Overcast"], [45, "Fog"], [48, "Fog"], [51, "Light drizzle"], [53, "Drizzle"], [55, "Drizzle"], [61, "Light rain"], [63, "Rain"], [65, "Heavy rain"], [66, "Rain"], [67, "Rain"], [71, "Snow"], [73, "Snow"], [75, "Snow"], [77, "Snow"], [80, "Light showers"], [81, "Showers"], [82, "Violent showers"], [85, "Snow"], [86, "Snow"], [95, "Thunderstorm"], [96, "Thunderstorm"], [99, "Thunderstorm"]],
+};
+function wxLabel(code) {
+  const row = (WX_LABELS[state.lang] || WX_LABELS.en).find(([c]) => c === code);
+  return row ? row[1] : "";
+}
+function weatherHTML() {
+  if (!weatherCache) return "";
+  const L = t(), w = weatherCache;
+  return `<span class="wx-temp">${num(w.temp)}°C</span><span class="wx-cond">${esc(wxLabel(w.code))}</span>`
+    + `<span class="wx-hilo">↑${num(w.hi)}° ↓${num(w.lo)}°</span>`
+    + (w.rain !== null && w.rain !== undefined ? `<span class="wx-rain">${L.wxRain}: ${num(w.rain)}%</span>` : "");
+}
+function paintWeather() { const el = document.getElementById("dash-weather"); if (el && weatherCache) el.innerHTML = weatherHTML(); }
+async function loadWeather() {
+  try {
+    const raw = localStorage.getItem("odw-weather");
+    if (raw) { const w = JSON.parse(raw); if (w && Date.now() - w.at < 30 * 60000 && w.data) { weatherCache = w.data; paintWeather(); return; } }
+  } catch { /* cache is best-effort */ }
+  try {
+    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=23.8103&longitude=90.4125&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FDhaka");
+    const j = await res.json();
+    if (!j || !j.current || !j.daily) return;
+    weatherCache = {
+      temp: Math.round(j.current.temperature_2m), code: j.current.weather_code,
+      hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]),
+      rain: Array.isArray(j.daily.precipitation_probability_max) ? j.daily.precipitation_probability_max[0] : null,
+    };
+    try { localStorage.setItem("odw-weather", JSON.stringify({ at: Date.now(), data: weatherCache })); } catch { /* ignore */ }
+    paintWeather();
+  } catch { /* silent: no weather element, no error */ }
+}
+
 function dashboardView() {
   const L = t();
   const total = state.departments.length, done = doneCount(state.meetings);
@@ -463,12 +698,31 @@ function dashboardView() {
   const pendingNames = state.departments.filter(d => !meetingOf(d.id)?.done).map(d => d.name);
   const remaining = state.todos.filter(x => !x.done).length;
   const legalLines = legalDashboardLines();
+  const dueBadge = (x) => {
+    if (!x.due_date) return "";
+    const s = todoDueStatus(x);
+    if (s) {
+      const txt = s.kind === "overdue" ? L.overdue(s.days) : s.kind === "today" ? L.dueToday : L.dueIn(s.days);
+      return `<span class="badge due-${s.kind}">${ICON.alert} ${txt}</span>`;
+    }
+    return `<span class="badge neutral">${ICON.calendar} ${fmtDate(x.due_date)}</span>`;
+  };
   const todos = state.todos.map(x => `
     <div class="todo-item ${x.done ? 'done' : ''}${state._justAdded === x.id ? ' item-in' : ''}${x.done && state._justToggled === x.id ? ' just-toggled' : ''}">
       <input type="checkbox" data-todo-toggle="${x.id}" ${x.done ? 'checked' : ''} style="width:18px;height:18px;flex:none">
       <span>${esc(x.text)}</span>
+      ${dueBadge(x)}
+      <input type="date" class="todo-due" data-todo-due="${x.id}" value="${esc(x.due_date || "")}" title="${L.dueDate}" aria-label="${L.dueDate}">
       <button class="del" data-todo-del="${x.id}" title="Delete">${ICON.trash}</button>
     </div>`).join("");
+  const flagged = state.todos.map(x => ({ x, s: todoDueStatus(x) })).filter(r => r.s);
+  const remindStrip = flagged.length ? `
+  <div class="card remind-card">
+    <div class="remind-head">${ICON.bell} <b>${L.remindersTitle}</b></div>
+    ${flagged.map(({ x, s }) => `<div class="remind-row"><span>${esc(x.text)}</span><span class="badge due-${s.kind}">${s.kind === "overdue" ? L.overdue(s.days) : s.kind === "today" ? L.dueToday : L.dueIn(s.days)}</span></div>`).join("")}
+  </div>` : "";
+  const noticeLines = state.notices.slice(0, 3).map(n => `
+    <div class="dash-notice">${n.pinned ? `<span class="pinmark">${ICON.pin}</span>` : ""}<span class="dash-notice-t">${esc(n.title)}</span>${n.date ? `<span class="small muted">${fmtDate(n.date)}</span>` : ""}</div>`).join("");
   // decorative stars for the sky card (deterministic layout, no randomness
   // per render); their visibility is driven by the --star-op scene variable
   const skyStars = Array.from({ length: 26 }, (_, i) => {
@@ -488,8 +742,10 @@ function dashboardView() {
     <div class="dash-clock">
       <div class="clock-row"><span id="dash-clock-time">--:--:--</span><span class="clock-ampm" id="dash-clock-ampm"></span></div>
       <div class="clock-cap">${L.tzCaption}</div>
+      <div class="dash-weather" id="dash-weather">${weatherHTML()}</div>
     </div>
   </div>
+  ${remindStrip}
   <div class="dash-flex">
     <div class="dash-left"><div class="modgrid">
       <div class="modcard" data-goto="meeting">
@@ -533,11 +789,20 @@ function dashboardView() {
           <div class="conv-dash-item">${ICON.copy}<span>${L.mergePdfTitle}</span></div>
         </div>
       </div>
+      <div class="modcard" data-goto="notice">
+        <div class="row conv-dash-head">
+          <span class="conv-ic amber conv-dash-ic">${ICON.bell}</span>
+          <h3>${num(4)}. ${L.notice}</h3>
+          <span class="mod-arrow">${ICON.arrowUR}</span>
+        </div>
+        <div class="dash-notices">${noticeLines || `<p class="muted small" style="margin:10px 0 0">${L.noticeEmpty}</p>`}</div>
+      </div>
     </div></div>
     <aside class="todo"><div class="card">
       <div class="row" style="justify-content:space-between"><b style="font-size:16px">${ICON.clipboard} ${L.todoTitle}</b><span class="badge month">${L.todoCount(state.todos.length, remaining)}</span></div>
       <div class="row" style="margin-top:13px">
         <input id="todo-input" placeholder="${L.todoPh}" style="flex:1;min-width:120px">
+        <input type="date" id="todo-due" title="${L.dueDate}" aria-label="${L.dueDate}">
         <button class="btn" id="todo-add">${L.add}</button>
       </div>
       <div style="margin-top:6px">${todos || `<p class="muted small">${L.todoEmpty}</p>`}</div>
@@ -548,18 +813,30 @@ function dashboardView() {
 }
 function bindDashboard() {
   bindCharts();
+  loadWeather();
   document.querySelectorAll("[data-goto]").forEach(el => el.onclick = () => { state.view = el.dataset.goto; if (state.view === "converter") state.convTool = null; render(); });
   const add = async () => {
     const inp = $("#todo-input"), v = inp.value.trim(); if (!v) return;
-    const tid = tmpId(), item = { id: tid, text: v, done: 0 };
+    const dueEl = $("#todo-due"), dueDate = dueEl && dueEl.value ? dueEl.value : null;
+    const tid = tmpId(), item = { id: tid, text: v, done: 0, due_date: dueDate };
     state._justAdded = tid;
     const r = await optimistic("todo-add:" + tid,
       () => { state.todos.push(item); },
-      () => post("/api/todos", { text: v }),
+      () => post("/api/todos", { text: v, dueDate }),
       () => { state.todos = state.todos.filter(x => x.id !== tid); });
     if (r) { item.id = r.id; render(); const ni = $("#todo-input"); if (ni) ni.focus(); }
     else { const ni = $("#todo-input"); if (ni) { ni.value = v; ni.focus(); } }
   };
+  document.querySelectorAll("[data-todo-due]").forEach(inp => inp.onchange = () => {
+    const id = Number(inp.dataset.todoDue), item = state.todos.find(x => x.id === id);
+    if (!item) return;
+    const prev = item.due_date, next = inp.value || null;
+    if (prev === next) return;
+    optimistic("todo:" + id,
+      () => { item.due_date = next; },
+      () => post("/api/todos/update", { id, dueDate: next }),
+      () => { item.due_date = prev; });
+  });
   $("#todo-add").onclick = add;
   $("#todo-input").onkeydown = (e) => { if (e.key === "Enter") add(); };
   document.querySelectorAll("[data-todo-toggle]").forEach(c => c.onchange = () => {
@@ -725,6 +1002,13 @@ function converterHubView() {
     ${card("fx", "green", ICON.convert, L.fxTitle)}
     ${card("img", "blue", ICON.image, L.imgPdfTitle)}
     ${card("merge", "rose", ICON.layers, L.mergePdfTitle)}
+    ${card("split", "amber", ICON.scissors, L.splitPdfTitle)}
+    ${card("pages", "blue", ICON.rotate, L.pagesPdfTitle)}
+    ${card("datecalc", "green", ICON.calDays, L.dateCalcTitle)}
+    ${card("vat", "rose", ICON.percent, L.vatTitle)}
+    ${card("imgcomp", "accent", ICON.image, L.compTitle)}
+    ${card("qr", "blue", ICON.grid, L.qrTitle)}
+    ${card("watermark", "amber", ICON.fileText, L.wmTitle)}
   </div>`;
 }
 function converterToolView(tool) {
@@ -734,6 +1018,13 @@ function converterToolView(tool) {
     fx:    { cls: "green",  icon: ICON.convert,  title: L.fxTitle,       body: fxToolHTML },
     img:   { cls: "blue",   icon: ICON.image,    title: L.imgPdfTitle,   body: imgToolHTML },
     merge: { cls: "rose",   icon: ICON.layers,   title: L.mergePdfTitle, body: mergeToolHTML },
+    split: { cls: "amber",  icon: ICON.scissors, title: L.splitPdfTitle, body: splitToolHTML },
+    pages: { cls: "blue",   icon: ICON.rotate,   title: L.pagesPdfTitle, body: pagesToolHTML },
+    datecalc: { cls: "green", icon: ICON.calDays, title: L.dateCalcTitle, body: dateCalcToolHTML },
+    vat:   { cls: "rose",   icon: ICON.percent,  title: L.vatTitle,      body: vatToolHTML },
+    imgcomp: { cls: "accent", icon: ICON.image,  title: L.compTitle,     body: compToolHTML },
+    qr:    { cls: "blue",   icon: ICON.grid,     title: L.qrTitle,       body: qrToolHTML },
+    watermark: { cls: "amber", icon: ICON.fileText, title: L.wmTitle,    body: wmToolHTML },
   }[tool];
   if (!meta) return converterHubView();
   return `
@@ -856,6 +1147,13 @@ function bindConverter() {
   if (back) back.onclick = () => { state.convTool = null; render(); };
   if (state.convTool === "ntw") bindNtwTool();
   else if (state.convTool === "fx") bindFxTool();
+  else if (state.convTool === "split") bindSplitTool();
+  else if (state.convTool === "pages") bindPagesTool();
+  else if (state.convTool === "datecalc") bindDateCalcTool();
+  else if (state.convTool === "vat") bindVatTool();
+  else if (state.convTool === "imgcomp") bindCompTool();
+  else if (state.convTool === "qr") bindQrTool();
+  else if (state.convTool === "watermark") bindWmTool();
   else bindPdfTools(); // img + merge pages (binders guard on missing elements)
 }
 function bindConverterHub() {
@@ -1177,6 +1475,491 @@ function bindPdfTools() {
   renderPdfList();
 }
 
+/* ================= converter tools 5–8 (Dec 2, second round) =====
+   Split PDF, PDF Pages, Date Calculator, VAT Calculator. Same pattern
+   as the first tools: module-level state, pdf-lib lazily loaded,
+   everything computed in the browser. */
+let splitItem = null;   // { file, pages }
+let splitRange = "";
+let pagesItem = null;   // { file, list: [{ rot, deleted }] } — rot = extra degrees (0/90/180/270)
+let dcFrom = "", dcTo = "", dcBase = "", dcDays = "";
+let vatAmt = "", vatRate = "15", vatMode = "add";
+
+/* "1-3,5" → sorted unique 0-based page indices, or null when the
+   text is not a valid range for a document of `total` pages. */
+function parsePageRanges(str, total) {
+  if (!str || !String(str).trim()) return null;
+  const set = new Set();
+  for (const part of String(str).split(",")) {
+    const p = part.trim();
+    if (!p) return null;
+    const m = p.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!m) return null;
+    const a = Number(m[1]), b = m[2] !== undefined ? Number(m[2]) : a;
+    if (a < 1 || b < a || b > total) return null;
+    for (let i = a; i <= b; i++) set.add(i - 1);
+  }
+  return [...set].sort((x, y) => x - y);
+}
+function dateAddDays(iso, n) {
+  if (!iso) return null;
+  const d = new Date(iso + "T00:00:00");
+  if (isNaN(d.getTime())) return null;
+  d.setDate(d.getDate() + (Number(n) || 0));
+  const p = (x) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+/* VAT maths: mode "add" treats amount as Net; "extract" as Gross. */
+function vatCalc(amount, rate, mode) {
+  const amt = Number(amount), r = Number(rate);
+  if (!isFinite(amt) || !isFinite(r) || r < 0) return null;
+  if (mode === "extract") { const net = amt / (1 + r / 100); return { net, vat: amt - net, gross: amt }; }
+  const vat = amt * r / 100;
+  return { net: amt, vat, gross: amt + vat };
+}
+function splitToolHTML() {
+  const L = t();
+  return `
+      <div class="conv-drop">
+        <p class="conv-drop-hint">${L.splitPdfTitle}</p>
+        <label class="btn conv-pickbtn">${ICON.plus} ${L.splitPick}<input type="file" id="split-file" accept="application/pdf,.pdf" hidden></label>
+      </div>
+      <p class="conv-hint conv-hint-sp" id="split-info">${splitItem ? `${esc(splitItem.file.name)} — ${L.splitPages(splitItem.pages)}` : ""}</p>
+      <div class="conv-field">
+        <label class="conv-label" for="split-range">${L.splitRangeLbl}</label>
+        <input class="conv-input" id="split-range" type="text" autocomplete="off" placeholder="${L.splitRangePh}" value="${esc(splitRange)}">
+      </div>
+      <button class="btn conv-action" id="split-go" type="button">${ICON.scissors} ${L.splitBtn}</button>
+      <p class="conv-err" id="split-err" hidden></p>
+      <p class="conv-note">${L.pdfLocalNote}</p>`;
+}
+async function splitPickFile(file) {
+  const L = t();
+  if (!file) return;
+  let PDFLib;
+  try { PDFLib = await loadPdfLib(); } catch { pdfShowErr("split-err", L.pdfLibErr); return; }
+  try {
+    const src = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+    splitItem = { file, pages: src.getPageCount() };
+    pdfShowErr("split-err", "");
+  } catch { splitItem = null; pdfShowErr("split-err", L.pdfFail); }
+  const info = $("#split-info");
+  if (info) info.textContent = splitItem ? `${file.name} — ${L.splitPages(splitItem.pages)}` : "";
+}
+async function buildSplitPdf() {
+  const L = t();
+  if (!splitItem) { pdfShowErr("split-err", L.wmNoFile); return; }
+  const idx = parsePageRanges(splitRange, splitItem.pages);
+  if (!idx) { pdfShowErr("split-err", L.splitInvalid); return; }
+  const btn = $("#split-go");
+  let PDFLib;
+  try { PDFLib = await loadPdfLib(); } catch { pdfShowErr("split-err", L.pdfLibErr); return; }
+  if (btn) { btn.disabled = true; btn.textContent = L.pdfWorking; }
+  try {
+    const src = await PDFLib.PDFDocument.load(await splitItem.file.arrayBuffer(), { ignoreEncryption: true });
+    const out = await PDFLib.PDFDocument.create();
+    const copied = await out.copyPages(src, idx);
+    copied.forEach(p => out.addPage(p));
+    const bytes = await out.save();
+    download(new Blob([bytes], { type: "application/pdf" }), splitItem.file.name.replace(/\.pdf$/i, "") + "-split.pdf");
+    pdfShowErr("split-err", "");
+    toast(L.pdfReady);
+  } catch { pdfShowErr("split-err", L.pdfFail); }
+  if (btn) { btn.disabled = false; btn.textContent = L.splitBtn; }
+}
+function bindSplitTool() {
+  const fi = $("#split-file");
+  if (fi) fi.onchange = () => { splitPickFile(fi.files[0]); fi.value = ""; };
+  const ri = $("#split-range");
+  if (ri) ri.addEventListener("input", () => { splitRange = ri.value; });
+  const go = $("#split-go");
+  if (go) go.onclick = buildSplitPdf;
+  enterSubmits("#split-range", "#split-go");
+}
+function pagesToolHTML() {
+  const L = t();
+  return `
+      <div class="conv-drop">
+        <p class="conv-drop-hint">${L.pagesPdfTitle}</p>
+        <label class="btn conv-pickbtn">${ICON.plus} ${L.pagesPick}<input type="file" id="pages-file" accept="application/pdf,.pdf" hidden></label>
+      </div>
+      <ul class="conv-filelist" id="pages-list"></ul>
+      <p class="conv-hint conv-hint-sp" id="pages-empty">${L.pagesEmpty}</p>
+      <button class="btn conv-action" id="pages-go" type="button" disabled>${ICON.fileText} ${L.pagesSave}</button>
+      <p class="conv-err" id="pages-err" hidden></p>
+      <p class="conv-note">${L.pdfLocalNote}</p>`;
+}
+function renderPagesList() {
+  const L = t(), ul = $("#pages-list");
+  if (!ul) return;
+  if (!pagesItem) { ul.innerHTML = ""; }
+  else ul.innerHTML = pagesItem.list.map((p, i) => `
+    <li class="conv-fileitem${p.deleted ? " page-deleted" : ""}">
+      <span class="conv-filemeta"><span class="conv-filename">${L.pageN(i + 1)}</span>
+      <span class="conv-filesize">${p.deleted ? L.deletedLbl : (p.rot ? "+" + p.rot + "°" : "")}</span></span>
+      <span class="conv-filebtns">
+        <button type="button" class="conv-iconbtn" data-page-rot="${i}" aria-label="${L.rotateLbl}" title="${L.rotateLbl}" ${p.deleted ? "disabled" : ""}>${ICON.rotate}</button>
+        ${p.deleted
+          ? `<button type="button" class="conv-iconbtn" data-page-restore="${i}" aria-label="${L.restorePage}" title="${L.restorePage}">${ICON.undo}</button>`
+          : `<button type="button" class="conv-iconbtn danger" data-page-del="${i}" aria-label="${L.delPage}" title="${L.delPage}">${ICON.x}</button>`}
+      </span></li>`).join("");
+  const empty = $("#pages-empty");
+  if (empty) empty.hidden = !!pagesItem;
+  const btn = $("#pages-go");
+  if (btn) btn.disabled = !pagesItem || pagesItem.list.every(p => p.deleted);
+  ul.querySelectorAll("[data-page-rot]").forEach(b => b.onclick = () => { const p = pagesItem.list[Number(b.dataset.pageRot)]; p.rot = (p.rot + 90) % 360; renderPagesList(); });
+  ul.querySelectorAll("[data-page-del]").forEach(b => b.onclick = () => { pagesItem.list[Number(b.dataset.pageDel)].deleted = true; renderPagesList(); });
+  ul.querySelectorAll("[data-page-restore]").forEach(b => b.onclick = () => { pagesItem.list[Number(b.dataset.pageRestore)].deleted = false; renderPagesList(); });
+}
+async function pagesPickFile(file) {
+  const L = t();
+  if (!file) return;
+  let PDFLib;
+  try { PDFLib = await loadPdfLib(); } catch { pdfShowErr("pages-err", L.pdfLibErr); return; }
+  try {
+    const src = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+    pagesItem = { file, list: src.getPages().map(pg => { let a = 0; try { a = pg.getRotation().angle || 0; } catch { a = 0; } return { rot: 0, base: a, deleted: false }; }) };
+    pdfShowErr("pages-err", "");
+  } catch { pagesItem = null; pdfShowErr("pages-err", L.pdfFail); }
+  renderPagesList();
+}
+async function buildPagesPdf() {
+  const L = t();
+  if (!pagesItem) return;
+  if (pagesItem.list.every(p => p.deleted)) { pdfShowErr("pages-err", L.pagesAllDeleted); return; }
+  const btn = $("#pages-go");
+  let PDFLib;
+  try { PDFLib = await loadPdfLib(); } catch { pdfShowErr("pages-err", L.pdfLibErr); return; }
+  if (btn) { btn.disabled = true; btn.textContent = L.pdfWorking; }
+  try {
+    const src = await PDFLib.PDFDocument.load(await pagesItem.file.arrayBuffer(), { ignoreEncryption: true });
+    const keep = pagesItem.list.map((p, i) => p.deleted ? -1 : i).filter(i => i >= 0);
+    const out = await PDFLib.PDFDocument.create();
+    const copied = await out.copyPages(src, keep);
+    copied.forEach((pg, k) => {
+      const meta = pagesItem.list[keep[k]];
+      pg.setRotation(PDFLib.degrees(((meta.base || 0) + meta.rot) % 360));
+      out.addPage(pg);
+    });
+    const bytes = await out.save();
+    download(new Blob([bytes], { type: "application/pdf" }), pagesItem.file.name.replace(/\.pdf$/i, "") + "-pages.pdf");
+    pdfShowErr("pages-err", "");
+    toast(L.pdfReady);
+  } catch { pdfShowErr("pages-err", L.pdfFail); }
+  if (btn) { btn.disabled = false; btn.textContent = L.pagesSave; }
+}
+function bindPagesTool() {
+  const fi = $("#pages-file");
+  if (fi) fi.onchange = () => { pagesPickFile(fi.files[0]); fi.value = ""; };
+  const go = $("#pages-go");
+  if (go) go.onclick = buildPagesPdf;
+  renderPagesList();
+}
+function dateCalcToolHTML() {
+  const L = t();
+  return `
+      <div class="conv-fxrow">
+        <div class="conv-field"><label class="conv-label" for="dc-from">${L.dcFrom}</label><input class="conv-input" id="dc-from" type="date" value="${esc(dcFrom)}"></div>
+        <div class="conv-field"><label class="conv-label" for="dc-to">${L.dcTo}</label><input class="conv-input" id="dc-to" type="date" value="${esc(dcTo)}"></div>
+      </div>
+      <div class="conv-resultbox"><p class="conv-res-label">${L.dcDaysBetween}</p><p class="conv-result-val"><b id="dc-diff">—</b></p></div>
+      <div class="conv-fxrow" style="margin-top:16px">
+        <div class="conv-field"><label class="conv-label" for="dc-base">${L.dcBase}</label><input class="conv-input" id="dc-base" type="date" value="${esc(dcBase)}"></div>
+        <div class="conv-field"><label class="conv-label" for="dc-days">${L.dcDays}</label><input class="conv-input" id="dc-days" type="text" inputmode="numeric" autocomplete="off" placeholder="+30 / -15" value="${esc(dcDays)}"></div>
+      </div>
+      <div class="conv-resultbox"><p class="conv-res-label">${L.dcResult}</p><p class="conv-result-val"><b id="dc-result">—</b></p></div>`;
+}
+function updateDateCalc() {
+  const diff = $("#dc-diff"), res = $("#dc-result");
+  if (diff) {
+    if (dcFrom && dcTo) { const d = Math.abs(daysBetweenISO(dcFrom, dcTo)); diff.textContent = `${num(d)} ${t().dcDaysUnit}`; }
+    else diff.textContent = "—";
+  }
+  if (res) {
+    const out = dcBase ? dateAddDays(dcBase, parseInt(dcDays, 10) || 0) : null;
+    res.textContent = out ? fmtDate(out) : "—";
+  }
+}
+function bindDateCalcTool() {
+  const wire = (id, set) => { const el = $(id); if (el) el.addEventListener("input", () => { set(el.value); updateDateCalc(); }); };
+  wire("#dc-from", v => dcFrom = v); wire("#dc-to", v => dcTo = v);
+  wire("#dc-base", v => dcBase = v); wire("#dc-days", v => dcDays = v);
+  updateDateCalc();
+}
+function vatToolHTML() {
+  const L = t();
+  return `
+      <div class="conv-field">
+        <label class="conv-label" for="vat-amt">${L.vatAmt}</label>
+        <input class="conv-input" id="vat-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(vatAmt)}">
+      </div>
+      <div class="conv-fxrow">
+        <div class="conv-field"><label class="conv-label" for="vat-rate">${L.vatRate}</label><input class="conv-input" id="vat-rate" type="text" inputmode="decimal" autocomplete="off" value="${esc(vatRate)}"></div>
+        <div class="conv-field"><label class="conv-label" for="vat-mode">${L.vatLbl}</label>
+          <select class="conv-select" id="vat-mode">
+            <option value="add" ${vatMode === "add" ? "selected" : ""}>${L.vatAddMode}</option>
+            <option value="extract" ${vatMode === "extract" ? "selected" : ""}>${L.vatExtractMode}</option>
+          </select></div>
+      </div>
+      <div class="conv-resultbox">
+        <div class="vat-rows">
+          <div class="vat-row"><span>${L.netLbl}</span><b id="vat-net">—</b></div>
+          <div class="vat-row"><span>${L.vatLbl}</span><b id="vat-vat">—</b></div>
+          <div class="vat-row"><span>${L.grossLbl}</span><b id="vat-gross">—</b></div>
+        </div>
+      </div>`;
+}
+function updateVat() {
+  const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  const amt = parseAmount(vatAmt);
+  const r = vatCalc(amt === null ? NaN : amt, parseFloat(vatRate), vatMode);
+  if (!r) { set("#vat-net", "—"); set("#vat-vat", "—"); set("#vat-gross", "—"); return; }
+  const f = (x) => num(x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  set("#vat-net", f(r.net)); set("#vat-vat", f(r.vat)); set("#vat-gross", f(r.gross));
+}
+function bindVatTool() {
+  const a = $("#vat-amt"), r = $("#vat-rate"), m = $("#vat-mode");
+  if (a) a.addEventListener("input", () => { vatAmt = a.value; updateVat(); });
+  if (r) r.addEventListener("input", () => { vatRate = r.value; updateVat(); });
+  if (m) m.addEventListener("change", () => { vatMode = m.value; updateVat(); });
+  updateVat();
+}
+
+/* ================= converter tools 9–11 (Dec 2, third round) ====
+   Image Compress/Resize (canvas), QR Code (lazily loaded
+   qrcode-generator from CDN, same error pattern as pdf-lib) and
+   PDF Watermark (pdf-lib). */
+let compItems = [];     // { file, thumb, outBlob, outName }
+let compQuality = 80, compMaxW = "1280", compFormat = "jpeg";
+let qrText = "";
+let wmItem = null, wmTextVal = "BIOPHARMA LIMITED", wmOpacity = 30;
+
+/* Target pixel size for the compressor: shrink to maxW keeping the
+   aspect ratio; never upscale. Pure — unit-tested directly. */
+function compTargetSize(w, h, maxW) {
+  const mw = Number(maxW) || 0;
+  if (!mw || !w || w <= mw) return { w, h };
+  return { w: mw, h: Math.max(1, Math.round(h * mw / w)) };
+}
+function compToolHTML() {
+  const L = t();
+  return `
+      <div class="conv-drop">
+        <p class="conv-drop-hint">${L.compTitle}</p>
+        <label class="btn conv-pickbtn">${ICON.plus} ${L.compPick}<input type="file" id="comp-files" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden></label>
+      </div>
+      <div class="conv-fxrow">
+        <div class="conv-field"><label class="conv-label" for="comp-q">${L.compQuality}</label><input class="conv-input" id="comp-q" type="range" min="10" max="100" step="5" value="${compQuality}"><span class="small muted" id="comp-qv">${num(compQuality)}%</span></div>
+        <div class="conv-field"><label class="conv-label" for="comp-w">${L.compMaxW}</label>
+          <select class="conv-select" id="comp-w">
+            <option value="0" ${compMaxW === "0" ? "selected" : ""}>${L.compOrig}</option>
+            <option value="1920" ${compMaxW === "1920" ? "selected" : ""}>1920px</option>
+            <option value="1280" ${compMaxW === "1280" ? "selected" : ""}>1280px</option>
+            <option value="800" ${compMaxW === "800" ? "selected" : ""}>800px</option>
+          </select></div>
+        <div class="conv-field"><label class="conv-label" for="comp-fmt">${L.compFmt}</label>
+          <select class="conv-select" id="comp-fmt">
+            <option value="jpeg" ${compFormat === "jpeg" ? "selected" : ""}>JPEG</option>
+            <option value="png" ${compFormat === "png" ? "selected" : ""}>PNG</option>
+          </select></div>
+      </div>
+      <ul class="conv-filelist" id="comp-list"></ul>
+      <button class="btn conv-action" id="comp-go" type="button" disabled>${ICON.image} ${L.compProcess}</button>
+      <p class="conv-err" id="comp-err" hidden></p>
+      <p class="conv-note">${L.pdfLocalNote}</p>`;
+}
+function renderCompList() {
+  const L = t(), ul = $("#comp-list");
+  if (!ul) return;
+  ul.innerHTML = compItems.map((it, i) => `
+    <li class="conv-fileitem">${it.thumb ? `<img class="conv-thumb" src="${it.thumb}" alt="">` : `<span class="conv-fileic">${ICON.image}</span>`}
+      <span class="conv-filemeta"><span class="conv-filename">${esc(it.file.name)}</span>
+      <span class="conv-filesize">${L.compOrig}: ${fmtBytes(it.file.size)}${it.outBlob ? ` → ${L.compNew}: ${fmtBytes(it.outBlob.size)}` : ""}</span></span>
+      <span class="conv-filebtns">
+        ${it.outBlob ? `<button type="button" class="conv-iconbtn" data-comp-dl="${i}" aria-label="${L.compDownload}" title="${L.compDownload}">${ICON.download}</button>` : ""}
+        <button type="button" class="conv-iconbtn danger" data-comp-del="${i}" aria-label="${L.pdfRemove}" title="${L.pdfRemove}">${ICON.x}</button>
+      </span></li>`).join("");
+  const btn = $("#comp-go");
+  if (btn) btn.disabled = compItems.length === 0;
+  ul.querySelectorAll("[data-comp-del]").forEach(b => b.onclick = () => { compItems.splice(Number(b.dataset.compDel), 1); renderCompList(); });
+  ul.querySelectorAll("[data-comp-dl]").forEach(b => b.onclick = () => { const it = compItems[Number(b.dataset.compDl)]; if (it && it.outBlob) download(it.outBlob, it.outName); });
+}
+function processCompItem(it) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(it.file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const { w, h } = compTargetSize(img.naturalWidth, img.naturalHeight, Number(compMaxW));
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d");
+        if (!cx || !cv.toBlob) { URL.revokeObjectURL(url); resolve(false); return; }
+        cx.drawImage(img, 0, 0, w, h);
+        const mime = compFormat === "png" ? "image/png" : "image/jpeg";
+        cv.toBlob((blob) => {
+          URL.revokeObjectURL(url);
+          if (!blob) { resolve(false); return; }
+          it.outBlob = blob;
+          it.outName = it.file.name.replace(/\.[^.]+$/, "") + "-compressed." + (compFormat === "png" ? "png" : "jpg");
+          resolve(true);
+        }, mime, compFormat === "png" ? undefined : compQuality / 100);
+      } catch { URL.revokeObjectURL(url); resolve(false); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(false); };
+    img.src = url;
+  });
+}
+async function buildCompressed() {
+  const L = t(), btn = $("#comp-go");
+  if (btn) { btn.disabled = true; btn.textContent = L.pdfWorking; }
+  let anyFail = false;
+  for (const it of compItems) { const okk = await processCompItem(it); if (!okk) anyFail = true; }
+  if (anyFail) pdfShowErr("comp-err", L.compFail); else pdfShowErr("comp-err", "");
+  if (btn) { btn.disabled = false; btn.textContent = L.compProcess; }
+  renderCompList();
+}
+function bindCompTool() {
+  const fi = $("#comp-files");
+  if (fi) fi.onchange = () => {
+    [...fi.files].forEach(f => { let thumb = ""; try { thumb = URL.createObjectURL(f); } catch { thumb = ""; } compItems.push({ file: f, thumb, outBlob: null, outName: "" }); });
+    fi.value = "";
+    renderCompList();
+  };
+  const q = $("#comp-q");
+  if (q) q.addEventListener("input", () => { compQuality = Number(q.value); const qv = $("#comp-qv"); if (qv) qv.textContent = num(compQuality) + "%"; compItems.forEach(it => it.outBlob = null); renderCompList(); });
+  const w = $("#comp-w");
+  if (w) w.addEventListener("change", () => { compMaxW = w.value; compItems.forEach(it => it.outBlob = null); renderCompList(); });
+  const f = $("#comp-fmt");
+  if (f) f.addEventListener("change", () => { compFormat = f.value; compItems.forEach(it => it.outBlob = null); renderCompList(); });
+  const go = $("#comp-go");
+  if (go) go.onclick = buildCompressed;
+  renderCompList();
+}
+/* QR Code — qrcode-generator (kazuhikoarase) from jsDelivr, lazily
+   loaded exactly like pdf-lib; the module matrix is drawn onto a
+   canvas so the PNG download is trivial. */
+const QR_CDN = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
+let qrLibPromise = null;
+function loadQrLib() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  if (qrLibPromise) return qrLibPromise;
+  qrLibPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = QR_CDN;
+    s.async = true;
+    s.onload = () => { if (window.qrcode) resolve(window.qrcode); else { qrLibPromise = null; reject(new Error("qrcode missing after load")); } };
+    s.onerror = () => { qrLibPromise = null; reject(new Error("qrcode failed to load")); };
+    document.head.appendChild(s);
+  });
+  return qrLibPromise;
+}
+function drawQrToCanvas(qrcode, text, canvas) {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount(), cell = 8, margin = cell * 2;
+  canvas.width = n * cell + margin * 2;
+  canvas.height = n * cell + margin * 2;
+  const cx = canvas.getContext("2d");
+  cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, canvas.width, canvas.height);
+  cx.fillStyle = "#000000";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cx.fillRect(margin + c * cell, margin + r * cell, cell, cell);
+  return n;
+}
+function qrToolHTML() {
+  const L = t();
+  return `
+      <div class="conv-field">
+        <label class="conv-label" for="qr-input">${L.qrTitle}</label>
+        <input class="conv-input" id="qr-input" type="text" autocomplete="off" placeholder="${L.qrPh}" value="${esc(qrText)}">
+      </div>
+      <div class="qr-stage"><canvas id="qr-canvas" width="200" height="200"></canvas><p class="conv-hint" id="qr-empty">${L.qrEmpty}</p></div>
+      <button class="btn conv-action" id="qr-dl" type="button" disabled>${ICON.download} ${L.qrDownload}</button>
+      <p class="conv-err" id="qr-err" hidden></p>`;
+}
+let qrDrawTimer = null;
+async function updateQr() {
+  const cv = $("#qr-canvas"), empty = $("#qr-empty"), dl = $("#qr-dl");
+  if (!cv) return;
+  const text = qrText.trim();
+  if (!text) { const cx = cv.getContext("2d"); if (cx) { cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, cv.width, cv.height); } if (empty) empty.hidden = false; if (dl) dl.disabled = true; return; }
+  let qrcode;
+  try { qrcode = await loadQrLib(); } catch { pdfShowErr("qr-err", t().qrLibErr); return; }
+  pdfShowErr("qr-err", "");
+  try { drawQrToCanvas(qrcode, text, cv); if (empty) empty.hidden = true; if (dl) dl.disabled = false; }
+  catch { pdfShowErr("qr-err", t().qrLibErr); }
+}
+function bindQrTool() {
+  const inp = $("#qr-input");
+  if (inp) inp.addEventListener("input", () => { qrText = inp.value; clearTimeout(qrDrawTimer); qrDrawTimer = setTimeout(updateQr, 200); });
+  const dl = $("#qr-dl");
+  if (dl) dl.onclick = () => { const cv = $("#qr-canvas"); if (cv && cv.toBlob) cv.toBlob(b => { if (b) download(b, "qr-code.png"); }, "image/png"); };
+  updateQr();
+}
+function wmToolHTML() {
+  const L = t();
+  return `
+      <div class="conv-drop">
+        <p class="conv-drop-hint">${L.wmTitle}</p>
+        <label class="btn conv-pickbtn">${ICON.plus} ${L.wmPick}<input type="file" id="wm-file" accept="application/pdf,.pdf" hidden></label>
+      </div>
+      <p class="conv-hint conv-hint-sp" id="wm-info">${wmItem ? esc(wmItem.file.name) : ""}</p>
+      <div class="conv-field">
+        <label class="conv-label" for="wm-text">${L.wmText}</label>
+        <input class="conv-input" id="wm-text" type="text" autocomplete="off" value="${esc(wmTextVal)}">
+      </div>
+      <div class="conv-field">
+        <label class="conv-label" for="wm-op">${L.wmOpacity}</label>
+        <input class="conv-input" id="wm-op" type="range" min="10" max="60" step="5" value="${wmOpacity}"><span class="small muted" id="wm-opv">${num(wmOpacity)}%</span>
+      </div>
+      <button class="btn conv-action" id="wm-go" type="button">${ICON.fileText} ${L.wmBtn}</button>
+      <p class="conv-err" id="wm-err" hidden></p>
+      <p class="conv-note">${L.pdfLocalNote}</p>`;
+}
+/* Stamp the watermark diagonally (~35°, large, centred) on every
+   page. Pure geometry lives in the options passed to drawText so the
+   pdf-lib stub in the tests can verify them. */
+async function buildWatermarkPdf() {
+  const L = t();
+  if (!wmItem) { pdfShowErr("wm-err", L.wmNoFile); return; }
+  const btn = $("#wm-go");
+  let PDFLib;
+  try { PDFLib = await loadPdfLib(); } catch { pdfShowErr("wm-err", L.pdfLibErr); return; }
+  if (btn) { btn.disabled = true; btn.textContent = L.pdfWorking; }
+  try {
+    const { PDFDocument, StandardFonts, rgb, degrees } = PDFLib;
+    const doc = await PDFDocument.load(await wmItem.file.arrayBuffer(), { ignoreEncryption: true });
+    const font = await doc.embedFont(StandardFonts.HelveticaBold);
+    const text = wmTextVal || "BIOPHARMA LIMITED";
+    const size = 54;
+    for (const page of doc.getPages()) {
+      const { width, height } = page.getSize();
+      const tw = font.widthOfTextAtSize(text, size);
+      page.drawText(text, {
+        x: width / 2 - tw / 2, y: height / 2 - size / 2, size, font,
+        color: rgb(0.45, 0.45, 0.45), opacity: wmOpacity / 100, rotate: degrees(35),
+      });
+    }
+    const bytes = await doc.save();
+    download(new Blob([bytes], { type: "application/pdf" }), wmItem.file.name.replace(/\.pdf$/i, "") + "-watermarked.pdf");
+    pdfShowErr("wm-err", "");
+    toast(L.pdfReady);
+  } catch { pdfShowErr("wm-err", L.pdfFail); }
+  if (btn) { btn.disabled = false; btn.textContent = L.wmBtn; }
+}
+function bindWmTool() {
+  const fi = $("#wm-file");
+  if (fi) fi.onchange = () => { if (fi.files[0]) { wmItem = { file: fi.files[0] }; const info = $("#wm-info"); if (info) info.textContent = fi.files[0].name; } fi.value = ""; };
+  const tx = $("#wm-text");
+  if (tx) tx.addEventListener("input", () => { wmTextVal = tx.value; });
+  const op = $("#wm-op");
+  if (op) op.addEventListener("input", () => { wmOpacity = Number(op.value); const v = $("#wm-opv"); if (v) v.textContent = num(wmOpacity) + "%"; });
+  const go = $("#wm-go");
+  if (go) go.onclick = buildWatermarkPdf;
+  enterSubmits("#wm-text", "#wm-go");
+}
+
 /* ================= insights charts (Dec 2) =================
    Vanilla SVG replicas of the artifact's Recharts charts, fed by the
    REAL data already loaded: state.meetings (visible month) for the
@@ -1318,9 +2101,9 @@ function chartsSection(withHeader) {
    foreignObject, rasterise to canvas. Self-contained — no CDN.
    NOTE: external webfonts cannot load inside an SVG image, so the
    PNG falls back to system sans; layout/colours are preserved. */
-async function downloadChartPng(cardEl, filename) {
-  if (!cardEl) return;
-  try {
+async function chartCardCanvas(cardEl) {
+  if (!cardEl) throw new Error("no card");
+  {
     const rect = cardEl.getBoundingClientRect();
     if (!rect.width || !rect.height) throw new Error("no size");
     const scale = 2;
@@ -1350,6 +2133,13 @@ async function downloadChartPng(cardEl, filename) {
     ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     URL.revokeObjectURL(url);
+    return cv;
+  }
+}
+async function downloadChartPng(cardEl, filename) {
+  if (!cardEl) return;
+  try {
+    const cv = await chartCardCanvas(cardEl);
     cv.toBlob(b => { if (b) download(b, filename); }, "image/png");
   } catch (e) { toast(t().saveFail); }
 }
@@ -1383,6 +2173,97 @@ function bindCharts() {
   });
 }
 
+/* Department links (meeting cards, insights, directory, search) all
+   open the department detail page. */
+function bindDeptLinks() {
+  document.querySelectorAll("[data-dept-open]").forEach(el => {
+    const go = () => { state.deptId = Number(el.dataset.deptOpen); state.view = "dept"; state.contactEditId = null; render(); };
+    el.onclick = go;
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+}
+/* Monthly full Report (PDF): the meeting month as a printable PDF in
+   the existing export style — embedded BIOPHARMA logo, lavender date
+   bar, "Department Wise Monthly Meeting" heading, summary stats and
+   the department table, then the two insight charts as images on a
+   second page (captured with the same routine as the chart PNG
+   download buttons). If a chart cannot be rasterised (e.g. no canvas
+   in the environment), the PDF still ships with a note in place of
+   the chart page. Built with pdf-lib, fully in the browser. */
+async function buildMonthReportBlob() {
+  const L = t();
+  let PDFLib;
+  try { PDFLib = await loadPdfLib(); } catch { toast(L.pdfLibErr); throw new Error("pdf-lib unavailable"); }
+  {
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const fontB = await doc.embedFont(StandardFonts.HelveticaBold);
+    const W = A4_PAGE.w, H = A4_PAGE.h, M = 40;
+    let logo = null;
+    try { const lb = await (await fetch("/logo.png")).arrayBuffer(); logo = await doc.embedPng(new Uint8Array(lb)); } catch { logo = null; }
+    const rows = rowsData();
+    const total = rows.length, doneN = rows.filter(r => r.status === "Done").length, pct = total ? Math.round(doneN / total * 100) : 0;
+    let page = doc.addPage([W, H]);
+    let y = H - 36;
+    if (logo) { const lw = 280, lh = lw * logo.height / logo.width; page.drawImage(logo, { x: (W - lw) / 2, y: y - lh, width: lw, height: lh }); y -= lh + 10; }
+    page.drawRectangle({ x: 0, y: y - 34, width: W, height: 34, color: rgb(0.84, 0.61, 0.85) });
+    page.drawText(longDate(), { x: M, y: y - 22, size: 13, font: fontB, color: rgb(0.09, 0.04, 0.10) });
+    y -= 62;
+    page.drawText("Department Wise Monthly Meeting", { x: M, y, size: 18, font: fontB });
+    y -= 22;
+    page.drawText(`${MONTHS.en[state.month]} ${state.year}`, { x: M, y, size: 12, font });
+    y -= 34;
+    const stat = (label, val, sx) => { page.drawText(label, { x: sx, y, size: 10, font, color: rgb(0.42, 0.42, 0.42) }); page.drawText(String(val), { x: sx, y: y - 20, size: 16, font: fontB }); };
+    stat("Total departments", total, M); stat("Done", doneN, M + 160); stat("Pending", total - doneN, M + 280); stat("Completion", pct + "%", M + 400);
+    y -= 58;
+    const cols = [36, 290, 90, 100], heads = ["SL", "Department", "Status", "Date"];
+    const drawHead = () => {
+      page.drawRectangle({ x: M, y: y - 18, width: W - 2 * M, height: 22, color: rgb(0.06, 0.46, 0.43) });
+      let cx = M;
+      heads.forEach((h, i) => { page.drawText(h, { x: cx + 6, y: y - 13, size: 10, font: fontB, color: rgb(1, 1, 1) }); cx += cols[i]; });
+      y -= 30;
+    };
+    drawHead();
+    rows.forEach(r => {
+      if (y < 50) { page = doc.addPage([W, H]); y = H - 50; drawHead(); }
+      let cx = M;
+      page.drawText(String(r.sl), { x: cx + 6, y: y - 12, size: 10, font }); cx += cols[0];
+      page.drawText(r.name.slice(0, 54), { x: cx + 6, y: y - 12, size: 10, font }); cx += cols[1];
+      page.drawText(r.status, { x: cx + 6, y: y - 12, size: 10, font: fontB, color: r.status === "Done" ? rgb(0.09, 0.4, 0.2) : rgb(0.6, 0.1, 0.1) }); cx += cols[2];
+      page.drawText(r.date || "-", { x: cx + 6, y: y - 12, size: 10, font });
+      y -= 20;
+    });
+    let chartsOk = false;
+    try {
+      const cards = document.querySelectorAll("[data-chart-card]");
+      if (cards.length) {
+        const cp = doc.addPage([W, H]);
+        let cy = H - 56;
+        cp.drawText("Progress at a glance", { x: M, y: cy, size: 15, font: fontB });
+        cy -= 14;
+        for (const card of cards) {
+          const cv = await chartCardCanvas(card);
+          const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+          if (!blob) continue;
+          const img = await doc.embedPng(new Uint8Array(await blob.arrayBuffer()));
+          const iw = W - 2 * M, ih = iw * img.height / img.width;
+          if (cy - ih < 40) break;
+          cp.drawImage(img, { x: M, y: cy - ih, width: iw, height: ih });
+          cy -= ih + 16;
+          chartsOk = true;
+        }
+      }
+    } catch { chartsOk = false; }
+    if (!chartsOk) {
+      const np = doc.addPage([W, H]);
+      np.drawText(L.reportChartsNote, { x: M, y: H - 60, size: 11, font });
+    }
+    const out = await doc.save();
+    return { blob: new Blob([out], { type: "application/pdf" }), filename: `Monthly-Report-${MONTHS.en[state.month]}-${state.year}.pdf` };
+  }
+}
+
 /* ================= monthly meeting ================= */
 function mCard(d) {
   const L = t();
@@ -1390,12 +2271,14 @@ function mCard(d) {
   const editing = state.editId === d.id;
   const justDone = done && state._justDone === d.id;
   return `<div class="mcard ${done ? 'done' : 'pend'}${justDone ? ' just-done' : ''}" data-card="${d.id}">
-    <div class="nm"><span class="sticon ${done ? 'd' : 'p'}${justDone ? ' pop' : ''}">${done ? ICON.check : ICON.alert}</span><span>${esc(d.name)}</span></div>
+    <div class="nm"><span class="sticon ${done ? 'd' : 'p'}${justDone ? ' pop' : ''}">${done ? ICON.check : ICON.alert}</span><span class="dept-link" data-dept-open="${d.id}" role="button" tabindex="0">${esc(d.name)}</span></div>
     ${done ? `<div class="small muted" style="margin-top:8px">${ICON.calendar} ${fmtDate(m.date)}${m.notes ? `<div style="margin-top:3px">${ICON.fileText} ${esc(m.notes)}</div>` : ""}</div>` : ""}
+    ${m?.minutes ? `<div class="small muted" style="margin-top:4px">${ICON.clipboard} ${L.minutes}: ${esc(m.minutes.length > 90 ? m.minutes.slice(0, 90) + "…" : m.minutes)}</div>` : ""}
     <div class="mbtns">
       ${done ? `<button class="undobtn" data-pending="${d.id}">${ICON.undo} ${L.markPending}</button>`
              : `<button class="donebtn" data-done="${d.id}">${ICON.check} ${L.markDone}</button>`}
       <button class="notesbtn" data-edit="${d.id}">${L.dateNotes}</button>
+      <button class="notesbtn" data-minutes="${d.id}">${ICON.clipboard} ${L.minutesBtn}</button>
     </div>
     ${editing ? `<div class="editor">
       <input type="date" id="ed-date" value="${esc(m?.date || todayISO())}">
@@ -1403,6 +2286,46 @@ function mCard(d) {
       <button class="btn sm" data-edit-save="${d.id}">${L.saveBtn}</button>
       <button class="btn ghost sm" data-edit-cancel>${L.cancel}</button>
     </div>` : ""}
+  </div>`;
+}
+/* Meeting insights: this month vs last month, plus the year's most
+   regular / most missed departments (from the cached year rows). */
+function meetingInsights() {
+  const total = state.departments.length;
+  const curDone = doneCount(state.meetings);
+  let pm = state.month - 1, py = state.year;
+  if (pm < 0) { pm = 11; py = state.year - 1; }
+  const prevRows = state.yearCache[py];
+  const prevDone = prevRows ? doneCount(prevRows.filter(r => r.month === pm + 1)) : null;
+  const nowY = new Date().getFullYear(), nowM = new Date().getMonth();
+  const elapsed = state.year < nowY ? 12 : state.year > nowY ? 0 : nowM + 1;
+  const per = state.departments.map(d => {
+    const doneMonths = state.yearMeetings.filter(r => r.dept_id === d.id && r.done).length;
+    return { d, doneMonths, missed: Math.max(0, elapsed - doneMonths) };
+  });
+  return {
+    total, curDone, prevDone, prevLabel: MONTHS[state.lang][pm], elapsed,
+    regular: per.filter(p => p.doneMonths > 0).sort((a, b) => b.doneMonths - a.doneMonths).slice(0, 5),
+    missed: per.filter(p => p.missed > 0).sort((a, b) => b.missed - a.missed).slice(0, 5),
+  };
+}
+function meetingInsightsHTML() {
+  const L = t(), ins = meetingInsights();
+  const delta = ins.prevDone === null ? "" : ins.curDone - ins.prevDone;
+  const deltaHTML = ins.prevDone === null
+    ? `<span class="muted">—</span>`
+    : delta > 0 ? `<span class="delta up">▲ ${num(delta)}</span>` : delta < 0 ? `<span class="delta down">▼ ${num(-delta)}</span>` : `<span class="delta flat">— ${num(0)}</span>`;
+  const list = (items, key) => items.length
+    ? items.map(p => `<div class="ins-row"><span class="dept-link" data-dept-open="${p.d.id}" role="button" tabindex="0">${esc(p.d.name)}</span><span class="small muted">${key === "done" ? L.monthsDone(p.doneMonths, ins.elapsed) : L.monthsMissed(p.missed, ins.elapsed)}</span></div>`).join("")
+    : `<p class="muted small" style="margin:0">—</p>`;
+  return `<div class="card insights-strip">
+    <div class="ins-block">
+      <div class="ins-title">${L.vsLastMonth} (${ins.prevLabel})</div>
+      <div class="ins-big">${num(ins.curDone)} <span class="muted" style="font-size:14px">/ ${num(ins.total)}</span> ${deltaHTML}</div>
+      <div class="small muted">${L.done}: ${ins.prevDone === null ? "—" : num(ins.prevDone)} (${ins.prevLabel})</div>
+    </div>
+    <div class="ins-block"><div class="ins-title">${ICON.checkCircle} ${L.mostRegular}</div>${list(ins.regular, "done")}</div>
+    <div class="ins-block"><div class="ins-title">${ICON.alert} ${L.mostMissed}</div>${list(ins.missed, "missed")}</div>
   </div>`;
 }
 function meetingView() {
@@ -1444,6 +2367,7 @@ function meetingView() {
         <button data-exp="xls">${L.excel}</button><button data-exp="csv">${L.csv}</button>
         <button data-exp="png">${L.png}</button><button data-exp="jpg">${L.jpg}</button>
         <button data-exp="poster">${L.poster}</button>
+        <button data-exp="report">${ICON.fileText} ${L.reportBtn}</button>
       </div></details>
   </div>
   <div class="stats">
@@ -1452,6 +2376,7 @@ function meetingView() {
     <div class="statcard"><div class="n" style="color:var(--danger)" data-count="${pend}" data-count-key="statPend">${num(pend)}</div><div class="l">${ICON.hourglass} ${L.statPending}</div></div>
   </div>
   <div class="progress" style="margin-top:14px;flex:none"><div data-prog="${pct}" data-prog-key="meet" style="width:${pct}%"></div></div>
+  ${meetingInsightsHTML()}
   ${chartsSection(false)}
   <div class="searchrow">
     <input id="m-search" placeholder="${L.searchPh}" value="${esc(state.search)}">
@@ -1461,7 +2386,27 @@ function meetingView() {
   ${pendList.length ? `<div class="grid g-dept">${pendList.map(mCard).join("")}</div>` : `<p class="muted small">${L.noMatch}</p>`}` : ""}
   ${showDone ? `<div class="secttl done">${ICON.checkCircle} ${L.secDone(doneList.length)}</div>
   ${doneList.length ? `<div class="grid g-dept">${doneList.map(mCard).join("")}</div>` : `<p class="muted small">${L.noMatch}</p>`}` : ""}
-  <div class="card mt" style="margin-top:26px"><h3 style="margin:0 0 14px;font-size:19px">${L.summary(state.year)}</h3><div class="months">${tiles}</div></div>`;
+  <div class="card mt" style="margin-top:26px"><h3 style="margin:0 0 14px;font-size:19px">${L.summary(state.year)}</h3><div class="months">${tiles}</div></div>
+  ${state.minutesId ? minutesDialogHTML() : ""}
+  ${state.exportKind ? exportChoiceHTML() : ""}`;
+}
+/* Meeting Minutes editor dialog: a textarea (Enter stays a newline —
+   the app-wide Enter rule never applies to textareas) with Save. */
+function minutesDialogHTML() {
+  const L = t();
+  const d = state.departments.find(x => x.id === state.minutesId);
+  const m = d ? meetingOf(d.id) : null;
+  return `<div class="dialog-backdrop" data-minutes-backdrop>
+    <div class="dialog card" role="dialog" aria-modal="true" aria-label="${L.minutes}">
+      <h3 style="margin:0 0 4px">${ICON.clipboard} ${L.minutes}</h3>
+      <p class="muted small" style="margin:0 0 10px">${esc(d ? d.name : "")} — ${MONTHS[state.lang][state.month]} ${num(state.year)}</p>
+      <textarea id="min-text" rows="9" placeholder="${L.minutesPh}">${esc(m?.minutes || "")}</textarea>
+      <div class="row mt">
+        <button class="btn" id="min-save">${L.minutesSave}</button>
+        <button class="btn ghost" id="min-cancel">${L.cancel}</button>
+      </div>
+    </div>
+  </div>`;
 }
 /* Export-menu placement. The menu is right-anchored to its <details>
    (right:0 in CSS). On narrow screens the toolbar wraps: the zero-basis
@@ -1486,7 +2431,36 @@ function placeExportMenu() {
 }
 function bindMeeting() {
   bindCharts();
+  bindDeptLinks();
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
+  document.querySelectorAll("[data-minutes]").forEach(b => b.onclick = () => { state.minutesId = Number(b.dataset.minutes); render(); const ta = $("#min-text"); if (ta) ta.focus(); });
+  const minSave = $("#min-save");
+  if (minSave) minSave.onclick = () => {
+    const id = state.minutesId, val = $("#min-text").value;
+    const prevRow = meetingOf(id);
+    const prev = prevRow ? (prevRow.minutes ?? null) : null;
+    optimistic("minutes:" + id,
+      () => { applyMinutes(id, state.year, state.month + 1, val || null); state.minutesId = null; },
+      () => post("/api/meetings/minutes", { deptId: id, year: state.year, month: state.month + 1, minutes: val }),
+      () => { applyMinutes(id, state.year, state.month + 1, prev); });
+  };
+  const minCancel = $("#min-cancel");
+  if (minCancel) minCancel.onclick = () => { state.minutesId = null; render(); };
+  const minBackdrop = $("[data-minutes-backdrop]");
+  if (minBackdrop) minBackdrop.addEventListener("mousedown", (e) => { if (e.target === minBackdrop) { state.minutesId = null; render(); } });
+  // Export step 2: the Download / Share (WhatsApp) choice dialog.
+  const expDl = $("#exp-dl"), expShare = $("#exp-share"), expCancel = $("#exp-cancel");
+  if (expDl) expDl.onclick = () => { const k = state.exportKind; state.exportKind = null; render(); runExport(k, "download"); };
+  if (expShare) expShare.onclick = () => { const k = state.exportKind; state.exportKind = null; render(); runExport(k, "share"); };
+  if (expCancel) expCancel.onclick = () => { state.exportKind = null; render(); };
+  const expBackdrop = $("[data-exp-backdrop]");
+  if (expBackdrop) expBackdrop.addEventListener("mousedown", (e) => { if (e.target === expBackdrop) { state.exportKind = null; render(); } });
+  // Insights compare with the previous month — when that is last year,
+  // fetch that year once so the comparison can fill in.
+  if (state.month === 0 && !state.yearCache[state.year - 1] && !state._prevYearTried) {
+    state._prevYearTried = true;
+    ensureYear(state.year - 1).then(() => { if (state.view === "meeting") render(); }).catch(() => {});
+  }
   $("#sel-month").onchange = (e) => { goMonth(Number(e.target.value), state.year); };
   $("#sel-year").onchange = (e) => { goMonth(state.month, Number(e.target.value)); };
   const step = (dir) => {
@@ -1538,7 +2512,8 @@ function bindMeeting() {
       if (e.key === "Enter") { e.preventDefault(); const b = $("[data-edit-save]"); if (b) b.click(); }
     });
   });
-  document.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => doExport(b.dataset.exp));
+  // Export step 1: picking a format opens the Download / Share choice.
+  document.querySelectorAll("[data-exp]").forEach(b => b.onclick = () => { state.exportKind = b.dataset.exp; render(); });
   const expDet = document.querySelector("details.exportmenu");
   if (expDet) expDet.addEventListener("toggle", () => requestAnimationFrame(placeExportMenu));
   if (!window._odwExpResize) { window._odwExpResize = true; window.addEventListener("resize", placeExportMenu); }
@@ -1551,7 +2526,7 @@ function legalDashboardLines() {
   const L = t();
   return state.legal.map(c => `
     <div style="margin-top:12px">
-      <div style="font-weight:700;font-size:16px">${num(esc(c.name))}</div>
+      <div style="font-weight:700;font-size:16px">${num(esc(c.name))} ${c.urgent ? `<span class="badge urgent">${ICON.alert} ${L.urgent}</span>` : ""} ${hearingBadgeHTML(c)}</div>
       <div class="small muted" style="margin-top:2px">${L.lastHearing}: <b>${fmtDate(c.last_hearing)}</b></div>
       <div class="small muted" style="margin-top:2px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b></div>
       <div class="small muted" style="margin-top:2px">${L.result} - ${esc(c.last_result || "")}</div>
@@ -1589,18 +2564,20 @@ function autoRefreshLegalHearings() {
 }
 function legalView() {
   const L = t();
-  const cards = state.legal.map((c, i) => `<div class="card">
+  const cards = state.legal.map((c, i) => `<div class="card ${c.urgent ? "legal-urgent" : ""}">
     <div class="row" style="justify-content:space-between">
       <span class="casepill">${L.cardNo(i + 1)}</span>
       <span style="font-size:24px">${ICON.scales}</span>
     </div>
-    <div class="casename">${esc(c.name)}</div>
+    <div class="casename">${esc(c.name)} ${c.urgent ? `<span class="badge urgent">${ICON.alert} ${L.urgent}</span>` : ""}</div>
     <div class="small" style="margin-top:6px">${L.lastHearing}: <b>${fmtDate(c.last_hearing)}</b></div>
     <div class="small" style="margin-top:5px">${L.result} - ${esc(c.last_result || "")}</div>
-    <div class="small" style="margin-top:5px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b></div>
+    <div class="small" style="margin-top:5px">${L.upcoming}: <b>${c.next_hearing ? fmtDate(c.next_hearing) : L.notAnnounced}</b> ${hearingBadgeHTML(c)}</div>
     ${c.checked_at ? `<div class="small muted" style="margin-top:5px">${L.checkedAt}: ${fmtChecked(c.checked_at)}</div>` : ""}
     <a href="${esc(c.url)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="btn opencase">${L.openCase} ${ICON.extLink}</button></a>
+    <button class="btn ghost sm" data-legal-urgent="${c.id}">${c.urgent ? L.removeUrgent : L.markUrgent}</button>
     <button class="btn removecard" data-legal-del="${c.id}">${L.removeCard}</button>
+    ${diarySectionHTML(c)}
   </div>`).join("");
   return `
   <div class="pagehead">
@@ -1621,9 +2598,111 @@ function legalView() {
     <button class="btn" id="lc-add">${L.add}</button>
   </div>`;
 }
+/* Case Diary: text-only entries per case (date, advocate, note),
+   newest first, in an expandable section on the card. CRUD is
+   optimistic like everything else. (Document uploads were explicitly
+   dropped by the user — this is text only.) */
+function diaryEntries(cardId) {
+  return state.diary.filter(e => e.card_id === cardId)
+    .slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || b.id - a.id);
+}
+function diarySectionHTML(c) {
+  const L = t();
+  const entries = diaryEntries(c.id);
+  const open = state.diaryOpenId === c.id;
+  const list = entries.map(e => state.diaryEditId === e.id ? `
+    <div class="diary-entry editing">
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <input type="date" id="de-date-${e.id}" value="${esc(e.date || "")}">
+        <input id="de-adv-${e.id}" value="${esc(e.advocate || "")}" placeholder="${L.advocate}" style="flex:1;min-width:120px">
+      </div>
+      <textarea id="de-note-${e.id}" rows="2" placeholder="${L.diaryNotePh}">${esc(e.note || "")}</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-diary-save="${e.id}">${L.save}</button><button class="btn ghost sm" data-diary-cancel>${L.cancel}</button></div>
+    </div>` : `
+    <div class="diary-entry">
+      <div class="row" style="justify-content:space-between;gap:8px">
+        <span class="small"><b>${e.date ? fmtDate(e.date) : ""}</b>${e.advocate ? ` — ${esc(e.advocate)}` : ""}</span>
+        <span class="diary-actions"><button class="btn ghost sm" data-diary-edit="${e.id}">${L.edit}</button><button class="btn ghost sm danger" data-diary-del="${e.id}">${L.delete}</button></span>
+      </div>
+      <div class="small diary-note">${esc(e.note || "")}</div>
+    </div>`).join("");
+  return `<div class="diary-sec">
+    <button class="btn ghost sm" data-diary-toggle="${c.id}">${ICON.book} ${L.diary} (${num(entries.length)}) ${open ? ICON.chevU : ICON.chevD}</button>
+    ${open ? `<div class="diary-body">
+      ${entries.length ? list : `<p class="muted small" style="margin:6px 0">${L.diaryEmpty}</p>`}
+      <div class="diary-addform">
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <input type="date" id="da-date-${c.id}" value="${dhakaTodayISO()}">
+          <input id="da-adv-${c.id}" placeholder="${L.advocate}" style="flex:1;min-width:120px">
+        </div>
+        <textarea id="da-note-${c.id}" rows="2" placeholder="${L.diaryNotePh}"></textarea>
+        <button class="btn sm" data-diary-add="${c.id}" style="margin-top:6px">${L.diaryAdd}</button>
+      </div>
+    </div>` : ""}
+  </div>`;
+}
+function bindDiary() {
+  document.querySelectorAll("[data-diary-toggle]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.diaryToggle);
+    state.diaryOpenId = state.diaryOpenId === id ? null : id;
+    render();
+  });
+  document.querySelectorAll("[data-diary-add]").forEach(b => b.onclick = async () => {
+    const cardId = Number(b.dataset.diaryAdd);
+    const date = $("#da-date-" + cardId).value || null;
+    const advocate = $("#da-adv-" + cardId).value.trim();
+    const note = $("#da-note-" + cardId).value.trim();
+    if (!note && !advocate) return;
+    const tid = tmpId();
+    const entry = { id: tid, card_id: cardId, date, note, advocate, created_at: Date.now() };
+    const r = await optimistic("diary-add:" + tid,
+      () => { state.diary.push(entry); },
+      () => post("/api/legal/diary", { cardId, date, note, advocate }),
+      () => { state.diary = state.diary.filter(e => e.id !== tid); });
+    if (r) { entry.id = r.id; render(); }
+  });
+  document.querySelectorAll("[data-diary-edit]").forEach(b => b.onclick = () => { state.diaryEditId = Number(b.dataset.diaryEdit); render(); });
+  document.querySelectorAll("[data-diary-cancel]").forEach(b => b.onclick = () => { state.diaryEditId = null; render(); });
+  document.querySelectorAll("[data-diary-save]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.diarySave);
+    const e = state.diary.find(x => x.id === id);
+    if (!e) return;
+    const body = { id, date: $("#de-date-" + id).value || null, advocate: $("#de-adv-" + id).value.trim(), note: $("#de-note-" + id).value.trim() };
+    const prev = { date: e.date, advocate: e.advocate, note: e.note };
+    optimistic("diary:" + id,
+      () => { Object.assign(e, body); state.diaryEditId = null; },
+      () => post("/api/legal/diary/update", body),
+      () => Object.assign(e, prev));
+  });
+  document.querySelectorAll("[data-diary-del]").forEach(b => b.onclick = () => {
+    if (!confirm(t().confirmDelete)) return;
+    const id = Number(b.dataset.diaryDel), idx = state.diary.findIndex(e => e.id === id);
+    if (idx < 0) return;
+    const entry = state.diary[idx];
+    optimistic("diary-del:" + id,
+      () => { state.diary.splice(idx, 1); },
+      () => post("/api/legal/diary/delete", { id }),
+      () => { state.diary.splice(Math.min(idx, state.diary.length), 0, entry); });
+  });
+  // Enter in the advocate field submits the new entry (single-line
+  // rule); the note is a textarea, so Enter there stays a newline.
+  document.querySelectorAll("[id^='da-adv-']").forEach(inp => inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); const cardId = inp.id.replace("da-adv-", ""); const btn = document.querySelector(`[data-diary-add="${cardId}"]`); if (btn) btn.click(); }
+  }));
+}
 function bindLegal() {
   $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
+  bindDiary();
   $("#legal-refresh-all").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = t().refreshing; await post("/api/legal/refresh", {}); state.legal = await api("/api/legal"); state._legalUpdated = true; render(); };
+  document.querySelectorAll("[data-legal-urgent]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.legalUrgent), card = state.legal.find(c => c.id === id);
+    if (!card) return;
+    const prev = card.urgent ? 1 : 0, next = prev ? 0 : 1;
+    optimistic("legal-urgent:" + id,
+      () => { card.urgent = next; },
+      () => post("/api/legal/urgent", { id, urgent: !!next }),
+      () => { card.urgent = prev; });
+  });
   document.querySelectorAll("[data-legal-del]").forEach(b => b.onclick = () => {
     if (!confirm(t().confirmDelete)) return;
     const id = Number(b.dataset.legalDel), idx = state.legal.findIndex(c => c.id === id);
@@ -1649,6 +2728,280 @@ function bindLegal() {
   // Hearing refresh runs on every page load (see autoRefreshLegalHearings,
   // triggered from render); this call is a no-op if it already started.
   autoRefreshLegalHearings();
+}
+
+/* ================= notice board ================= */
+function noticeView() {
+  const L = t();
+  const cards = state.notices.map(n => {
+    const editing = state.noticeEditId === n.id;
+    return `<div class="card notice-card ${n.pinned ? "pinned" : ""}">
+    <div class="row" style="justify-content:space-between;gap:8px">
+      <b style="font-size:16px">${n.pinned ? `<span class="pinmark">${ICON.pin}</span> ` : ""}${esc(n.title)}</b>
+      ${n.date ? `<span class="badge month">${fmtDate(n.date)}</span>` : ""}
+    </div>
+    ${n.body ? `<p class="notice-body">${esc(n.body)}</p>` : ""}
+    ${editing ? `<div class="form" style="margin-top:10px">
+      <label>${L.noticeTitlePh}</label><input id="nt-edit-title" value="${esc(n.title)}">
+      <label>${L.noticeBodyPh}</label><textarea id="nt-edit-body" rows="3">${esc(n.body || "")}</textarea>
+      <label>${L.noticeDate}</label><input type="date" id="nt-edit-date" value="${esc(n.date || "")}">
+      <div class="row mt"><button class="btn sm" data-notice-save="${n.id}">${L.saveBtn}</button><button class="btn ghost sm" data-notice-cancel>${L.cancel}</button></div>
+    </div>` : `<div class="row mt" style="gap:6px">
+      <button class="btn ghost sm" data-notice-pin="${n.id}">${ICON.pin} ${n.pinned ? L.unpin : L.pin}</button>
+      <button class="btn ghost sm" data-notice-edit="${n.id}">${L.editLbl}</button>
+      <button class="btn ghost sm" data-notice-del="${n.id}">${ICON.trash}</button>
+    </div>`}
+  </div>`;
+  }).join("");
+  return `
+  <div class="pagehead">
+    ${backChip()}
+    <h2>${ICON.bell} ${L.notice}</h2>
+    <span class="badge month" style="font-size:13px;padding:5px 13px">${L.cardsCount(state.notices.length)}</span>
+  </div>
+  <div class="grid g-legal mt">${cards || `<p class="muted">${L.noticeEmpty}</p>`}</div>
+  <div class="card mt form" style="max-width:520px">
+    <h3 style="margin:0">${L.addNotice}</h3>
+    <label>${L.noticeTitlePh}</label><input id="nt-title">
+    <label>${L.noticeBodyPh}</label><textarea id="nt-body" rows="3"></textarea>
+    <label>${L.noticeDate}</label><input type="date" id="nt-date">
+    <label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="nt-pin" style="width:17px;height:17px"> ${L.pinnedLbl}</label>
+    <button class="btn" id="nt-add">${L.add}</button>
+  </div>`;
+}
+function bindNotice() {
+  $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
+  $("#nt-add").onclick = async () => {
+    const title = $("#nt-title").value.trim(); if (!title) return;
+    const body = $("#nt-body").value, date = $("#nt-date").value || null, pinned = $("#nt-pin").checked ? 1 : 0;
+    const tid = tmpId();
+    const item = { id: tid, title, body, date, pinned, created_at: Date.now() };
+    const r = await optimistic("notice-add:" + tid,
+      () => { state.notices.unshift(item); },
+      () => post("/api/notices", { title, body, date, pinned: !!pinned }),
+      () => { state.notices = state.notices.filter(n => n.id !== tid); });
+    if (r) { item.id = r.id; render(); }
+  };
+  enterSubmits("#nt-title, #nt-date", "#nt-add");
+  document.querySelectorAll("[data-notice-pin]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.noticePin), n = state.notices.find(x => x.id === id);
+    if (!n) return;
+    const prev = n.pinned ? 1 : 0, next = prev ? 0 : 1;
+    optimistic("notice:" + id,
+      () => { n.pinned = next; },
+      () => post("/api/notices/update", { id, pinned: !!next }),
+      () => { n.pinned = prev; });
+  });
+  document.querySelectorAll("[data-notice-edit]").forEach(b => b.onclick = () => { state.noticeEditId = Number(b.dataset.noticeEdit); render(); });
+  const cancel = $("[data-notice-cancel]"); if (cancel) cancel.onclick = () => { state.noticeEditId = null; render(); };
+  document.querySelectorAll("[data-notice-save]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.noticeSave), n = state.notices.find(x => x.id === id);
+    if (!n) return;
+    const vals = { title: $("#nt-edit-title").value.trim(), body: $("#nt-edit-body").value, date: $("#nt-edit-date").value || null };
+    if (!vals.title) return;
+    const prev = { title: n.title, body: n.body, date: n.date };
+    optimistic("notice:" + id,
+      () => { Object.assign(n, vals); state.noticeEditId = null; },
+      () => post("/api/notices/update", { id, ...vals }),
+      () => { Object.assign(n, prev); });
+  });
+  document.querySelectorAll("[data-notice-del]").forEach(b => b.onclick = () => {
+    if (!confirm(t().confirmDelete)) return;
+    const id = Number(b.dataset.noticeDel), idx = state.notices.findIndex(n => n.id === id);
+    if (idx < 0) return;
+    const item = state.notices[idx];
+    optimistic("notice:" + id,
+      () => { state.notices.splice(idx, 1); },
+      () => post("/api/notices/delete", { id }),
+      () => { state.notices.splice(Math.min(idx, state.notices.length), 0, item); });
+  });
+}
+
+/* ================= calendar =================
+   A month grid for the selected meeting month/year: each day cell
+   marks the departments whose recorded Done date (meetings.date)
+   falls on that day; clicking a day lists them below the grid. */
+function calendarView() {
+  const L = t();
+  const years = []; for (let y = 2024; y <= 2030; y++) years.push(y);
+  const y = state.year, m = state.month; // 0-based month
+  const firstDow = new Date(y, m, 1).getDay(); // 0 = Sunday
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const isoOf = (d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const byDay = {};
+  state.yearMeetings.filter(r => r.done && r.date && r.month === m + 1).forEach(r => {
+    (byDay[r.date] = byDay[r.date] || []).push(r);
+  });
+  const deptName = (id) => (state.departments.find(d => d.id === id) || {}).name || "";
+  const today = dhakaTodayISO();
+  let cells = "";
+  for (let i = 0; i < firstDow; i++) cells += `<div class="cal-cell empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = isoOf(d), list = byDay[iso] || [];
+    cells += `<button type="button" class="cal-cell ${list.length ? "has" : ""} ${iso === today ? "today" : ""} ${state.calDay === iso ? "sel" : ""}" data-cal-day="${iso}">
+      <span class="cal-dnum">${num(d)}</span>
+      ${list.length ? `<span class="cal-count">${num(list.length)}</span><span class="cal-names">${list.slice(0, 2).map(r => esc(deptName(r.dept_id))).join("<br>")}${list.length > 2 ? "<br>…" : ""}</span>` : ""}
+    </button>`;
+  }
+  const selList = state.calDay ? (byDay[state.calDay] || []) : null;
+  const selPanel = state.calDay ? `
+  <div class="card mt">
+    <h3 style="margin:0 0 10px">${L.calMeetsOn(fmtDate(state.calDay))}</h3>
+    ${selList && selList.length
+      ? selList.map(r => `<div class="todo-item"><span class="sticon d">${ICON.check}</span><span>${esc(deptName(r.dept_id))}</span>${r.notes ? `<span class="small muted">${ICON.fileText} ${esc(r.notes)}</span>` : ""}</div>`).join("")
+      : `<p class="muted small" style="margin:0">${L.calNoMeets}</p>`}
+  </div>` : "";
+  const dowNames = state.lang === "bn" ? ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহ", "শুক্র", "শনি"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return `
+  <div class="pagehead">
+    ${backChip()}
+    <h2>${ICON.calDays} ${L.calendarPg}</h2>
+    <span class="badge month" style="font-size:13px;padding:5px 13px">${MONTHS[state.lang][m]} ${num(y)}</span>
+  </div>
+  <div class="toolbar">
+    <div class="toolgroup">
+      <button class="btn ghost sm" id="cal-prev">${ICON.chevL} ${L.prev}</button>
+      <select id="cal-month">${MONTHS[state.lang].map((mn, i) => `<option value="${i}" ${m === i ? 'selected' : ''}>${mn}</option>`).join("")}</select>
+      <select id="cal-year">${years.map(yy => `<option value="${yy}" ${y === yy ? 'selected' : ''}>${num(yy)}</option>`).join("")}</select>
+      <button class="btn ghost sm" id="cal-next">${L.next} ${ICON.chevR}</button>
+    </div>
+  </div>
+  <div class="card mt">
+    <div class="cal-grid cal-dow">${dowNames.map(dn => `<div class="cal-dowcell">${dn}</div>`).join("")}</div>
+    <div class="cal-grid">${cells}</div>
+  </div>
+  ${selPanel}`;
+}
+function bindCalendar() {
+  $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
+  $("#cal-month").onchange = (e) => { state.calDay = null; goMonth(Number(e.target.value), state.year); };
+  $("#cal-year").onchange = (e) => { state.calDay = null; goMonth(state.month, Number(e.target.value)); };
+  const step = (dir) => {
+    let m = state.month + dir, y = state.year;
+    if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+    state.calDay = null; goMonth(m, y);
+  };
+  $("#cal-prev").onclick = () => step(-1);
+  $("#cal-next").onclick = () => step(1);
+  document.querySelectorAll("[data-cal-day]").forEach(b => b.onclick = () => { state.calDay = b.dataset.calDay; render(); });
+}
+
+/* ================= directory & department page =================
+   Directory: every department with its contact person / mobile /
+   email, searchable, contacts editable inline. Department page: one
+   department's contact block, a month-by-month chart of the viewed
+   year and the full month-by-month history (status, date, note,
+   minutes). Contacts live on the departments rows (additive API
+   columns), so edits are ordinary optimistic updates. */
+function contactFormHTML(d) {
+  const L = t();
+  return `<div class="contact-form">
+    <label class="fld"><span>${L.contactPerson}</span><input id="cf-name-${d.id}" value="${esc(d.contact_name || "")}" autocomplete="off"></label>
+    <label class="fld"><span>${L.contactPhone}</span><input id="cf-phone-${d.id}" value="${esc(d.contact_phone || "")}" inputmode="tel" autocomplete="off"></label>
+    <label class="fld"><span>${L.contactEmail}</span><input id="cf-email-${d.id}" value="${esc(d.contact_email || "")}" inputmode="email" autocomplete="off"></label>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-contact-save="${d.id}">${L.save}</button><button class="btn ghost sm" data-contact-cancel>${L.cancel}</button></div>
+  </div>`;
+}
+function contactBlockHTML(d) {
+  const L = t();
+  if (!d.contact_name && !d.contact_phone && !d.contact_email) return `<p class="muted small" style="margin:0">${L.noContact}</p>`;
+  return `<div class="contact-lines">
+    ${d.contact_name ? `<div class="contact-line">${ICON.user} <span>${esc(d.contact_name)}</span></div>` : ""}
+    ${d.contact_phone ? `<div class="contact-line">${ICON.phone} <span>${esc(d.contact_phone)}</span><a class="btn ghost sm" href="tel:${esc(String(d.contact_phone).replace(/[\s()-]/g, ""))}">${L.call}</a></div>` : ""}
+    ${d.contact_email ? `<div class="contact-line">${ICON.mail} <span>${esc(d.contact_email)}</span><a class="btn ghost sm" href="mailto:${esc(d.contact_email)}">${L.mail}</a></div>` : ""}
+  </div>`;
+}
+function bindContactForms() {
+  document.querySelectorAll("[data-contact-edit]").forEach(b => b.onclick = () => { state.contactEditId = Number(b.dataset.contactEdit); render(); });
+  document.querySelectorAll("[data-contact-cancel]").forEach(b => b.onclick = () => { state.contactEditId = null; render(); });
+  document.querySelectorAll("[data-contact-save]").forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.contactSave);
+    const d = state.departments.find(x => x.id === id);
+    if (!d) return;
+    const body = { id, contactName: $("#cf-name-" + id).value.trim(), contactPhone: $("#cf-phone-" + id).value.trim(), contactEmail: $("#cf-email-" + id).value.trim() };
+    const prev = { contact_name: d.contact_name, contact_phone: d.contact_phone, contact_email: d.contact_email };
+    optimistic("contact:" + id,
+      () => { Object.assign(d, { contact_name: body.contactName || null, contact_phone: body.contactPhone || null, contact_email: body.contactEmail || null }); state.contactEditId = null; },
+      () => post("/api/departments/update", body),
+      () => Object.assign(d, prev));
+  });
+  // Enter in a contact field saves (single-line inputs; the app rule).
+  document.querySelectorAll(".contact-form input").forEach(inp => inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); const btn = inp.closest(".contact-form")?.querySelector("[data-contact-save]"); if (btn) btn.click(); }
+  }));
+}
+function directoryView() {
+  const L = t();
+  const q = state.dirSearch.trim().toLowerCase();
+  const list = state.departments.filter(d => !q || d.name.toLowerCase().includes(q)
+    || String(d.contact_name || "").toLowerCase().includes(q)
+    || String(d.contact_phone || "").includes(q) || String(d.contact_email || "").toLowerCase().includes(q));
+  const rows = list.map(d => `<div class="card dir-card">
+    <div class="dir-head"><span class="dept-link dir-name" data-dept-open="${d.id}" role="button" tabindex="0">${esc(d.name)}</span>
+    <button class="btn ghost sm" data-contact-edit="${d.id}">${ICON.fileText} ${L.edit}</button></div>
+    ${state.contactEditId === d.id ? contactFormHTML(d) : contactBlockHTML(d)}
+  </div>`).join("");
+  return `<div class="pagehead"><h2>${ICON.book} ${L.directory}</h2></div>
+  <div class="searchrow"><span class="searchbox">${ICON.search}<input id="dir-search" type="text" placeholder="${L.dirSearchPh}" value="${esc(state.dirSearch)}"></span></div>
+  <div class="dir-grid">${rows || `<p class="muted">${L.searchNone}</p>`}</div>`;
+}
+function bindDirectory() {
+  bindDeptLinks();
+  bindContactForms();
+  const s = $("#dir-search");
+  if (s) s.oninput = () => { state.dirSearch = s.value; clearTimeout(state._dirT); state._dirT = setTimeout(() => { render(); const n = $("#dir-search"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
+}
+/* One department, one year: 12 mini bars (green = Done) + counts. */
+function deptYearChart(d) {
+  const rows = state.yearMeetings;
+  let doneN = 0;
+  const bars = MONTHS.en.map((_, mi) => {
+    const r = rows.find(x => x.dept_id === d.id && x.month === mi + 1);
+    const done = !!(r && r.done);
+    if (done) doneN++;
+    return `<g><rect x="${14 + mi * 52}" y="${done ? 14 : 44}" width="34" height="${done ? 62 : 32}" rx="6" class="${done ? "bar-done" : "bar-pend"}"><title>${MONTHS.en[mi]} — ${done ? "Done" : "Pending"}</title></rect>
+    <text x="${14 + mi * 52 + 17}" y="96" text-anchor="middle" class="axl">${MONTHS.en[mi].slice(0, 3)}</text></g>`;
+  }).join("");
+  return { svg: `<svg viewBox="0 0 640 108" class="chart-svg" role="img" aria-label="year chart">${bars}</svg>`, doneN };
+}
+function deptDetailView() {
+  const L = t();
+  const d = state.departments.find(x => x.id === state.deptId) || state.departments[0];
+  if (!d) return `<div class="pagehead"><h2>${L.directory}</h2></div>`;
+  const { svg, doneN } = deptYearChart(d);
+  const hist = MONTHS[state.lang].map((mn, mi) => {
+    const r = state.yearMeetings.find(x => x.dept_id === d.id && x.month === mi + 1);
+    const done = !!(r && r.done);
+    return `<div class="hist-row">
+      <span class="hist-month">${mn}</span>
+      <span class="badge ${done ? "done" : "pend"}">${done ? L.done : L.pending}</span>
+      <span class="small muted">${done && r.date ? fmtDate(r.date) : ""}</span>
+      <span class="hist-note small">${r?.notes ? esc(r.notes) : ""}${r?.minutes ? `<span class="hist-minutes">${ICON.clipboard} ${esc(r.minutes)}</span>` : ""}</span>
+    </div>`;
+  }).join("");
+  return `<div class="pagehead"><button class="backchip" data-back-dir>${ICON.back} ${L.directory}</button><h2>${esc(d.name)}</h2></div>
+  <div class="card">
+    <div class="dir-head"><h3 style="margin:0">${ICON.user} ${L.deptContact}</h3><button class="btn ghost sm" data-contact-edit="${d.id}">${ICON.fileText} ${L.edit}</button></div>
+    ${state.contactEditId === d.id ? contactFormHTML(d) : contactBlockHTML(d)}
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3 style="margin:0 0 6px">${ICON.chartBar} ${L.deptYearChart} — ${num(state.year)}</h3>
+    <p class="muted small" style="margin:0 0 8px">${L.monthsDone(doneN, 12)}</p>
+    ${svg}
+    <div class="row" style="margin-top:10px;gap:8px;align-items:center">
+      <button class="btn ghost sm" id="dept-year-prev">${ICON.chevL} ${num(state.year - 1)}</button>
+      <button class="btn ghost sm" id="dept-year-next">${num(state.year + 1)} ${ICON.chevR}</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin:0 0 10px">${ICON.calendar} ${L.deptHistory} — ${num(state.year)}</h3>${hist}</div>`;
+}
+function bindDeptDetail() {
+  bindContactForms();
+  const back = $("[data-back-dir]");
+  if (back) back.onclick = () => { state.view = "directory"; state.contactEditId = null; render(); };
+  const prev = $("#dept-year-prev"), next = $("#dept-year-next");
+  if (prev) prev.onclick = async () => { await ensureYear(state.year - 1); state.year--; state.yearMeetings = state.yearCache[state.year]; syncMonthRows(); render(); };
+  if (next) next.onclick = async () => { await ensureYear(state.year + 1); state.year++; state.yearMeetings = state.yearCache[state.year]; syncMonthRows(); render(); };
 }
 
 /* ================= departments ================= */
@@ -1796,6 +3149,13 @@ function settingsView() {
     <div class="err" id="st-pw-err"></div><div class="okmsg" id="st-pw-ok"></div>
     <button class="btn" id="st-pw-btn">${L.pwBtn}</button>
     <div class="mt"><button class="btn ghost" data-goto-depts>${L.deptMgmt}</button></div>
+    <h3 class="mt">${ICON.archive} ${L.backupTitle}</h3>
+    <p class="muted small" style="margin:0 0 10px">${L.backupNote}</p>
+    <div class="row">
+      <button class="btn" id="st-backup-dl">${ICON.download} ${L.backupDl}</button>
+      <label class="btn ghost">${ICON.archive} ${L.restorePick}<input type="file" id="st-restore-file" accept="application/json,.json" hidden></label>
+    </div>
+    <div class="err" id="st-restore-err"></div><div class="okmsg" id="st-restore-ok"></div>
   </div>`;
 }
 function bindSettings() {
@@ -1823,6 +3183,33 @@ function bindSettings() {
     else { $("#st-pw-err").textContent = t().pwBad; $("#st-pw-ok").textContent = ""; }
   };
   $("[data-goto-depts]").onclick = () => { state.view = "departments"; render(); };
+  // Backup & Restore: download everything (password never included);
+  // restore needs an explicit confirmation and a valid backup shape.
+  $("#st-backup-dl").onclick = async () => {
+    try {
+      const data = await api("/api/backup");
+      download(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `office-dashboard-backup-${dhakaTodayISO()}.json`);
+    } catch { toast(t().saveFail); }
+  };
+  const rf = $("#st-restore-file");
+  if (rf) rf.onchange = async () => {
+    const f = rf.files[0];
+    rf.value = "";
+    if (!f) return;
+    const errEl = $("#st-restore-err"), okEl = $("#st-restore-ok");
+    let data = null;
+    try { data = JSON.parse(await f.text()); } catch { data = null; }
+    const shapeOk = data && Array.isArray(data.departments) && Array.isArray(data.meetings)
+      && Array.isArray(data.todos) && Array.isArray(data.legal) && Array.isArray(data.notices);
+    if (!shapeOk) { if (errEl) errEl.textContent = t().restoreBad; if (okEl) okEl.textContent = ""; return; }
+    if (!confirm(t().restoreConfirm)) return;
+    const r = await post("/api/restore", data);
+    if (!r.ok) { if (errEl) errEl.textContent = t().restoreBad; return; }
+    state.profile = null; state.yearCache = {}; state._prevYearTried = false;
+    await loadAll();
+    toast(t().restoreOk);
+    render();
+  };
 }
 
 /* ================= exports ================= */
@@ -1833,11 +3220,14 @@ function rowsData() {
   });
 }
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-function doExport(kind) {
+/* Every export generator resolves to { blob, filename } so the same
+   file can be downloaded OR shared (WhatsApp) — the generated content
+   is identical either way. */
+async function genExport(kind) {
   const rows = rowsData(), mn = MONTHS.en[state.month], fileBase = `Monthly-Meeting-${mn}-${state.year}`;
   if (kind === "csv") {
     const csv = "SL,Department,Status,Date\n" + rows.map(r => `${r.sl},"${r.name.replace(/"/g,'""')}",${r.status},${r.date}`).join("\n");
-    download(new Blob(["\ufeff" + csv], { type: "text/csv" }), fileBase + ".csv"); return;
+    return { blob: new Blob(["\ufeff" + csv], { type: "text/csv" }), filename: fileBase + ".csv" };
   }
   if (kind === "xls") {
     const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>
@@ -1845,10 +3235,50 @@ function doExport(kind) {
       <table border="1">
       <tr><th>SL</th><th>Department</th><th>Status</th><th>Date</th></tr>
       ${rows.map(r => `<tr><td>${r.sl}</td><td>${esc(r.name)}</td><td>${r.status}</td><td>${r.date}</td></tr>`).join("")}</table></body></html>`;
-    download(new Blob([html], { type: "application/vnd.ms-excel" }), fileBase + ".xls"); return;
+    return { blob: new Blob([html], { type: "application/vnd.ms-excel" }), filename: fileBase + ".xls" };
   }
-  if (kind === "poster") { drawPoster(); return; }
-  drawTableImage(kind === "jpg" ? "image/jpeg" : "image/png", fileBase + (kind === "jpg" ? ".jpg" : ".png"));
+  if (kind === "poster") return drawPoster();
+  if (kind === "report") return buildMonthReportBlob();
+  return drawTableImage(kind === "jpg" ? "image/jpeg" : "image/png", fileBase + (kind === "jpg" ? ".jpg" : ".png"));
+}
+/* Step 2 of the export flow: Download (unchanged behaviour) or Share.
+   Share uses the system share sheet with the file attached when the
+   browser supports file sharing (so WhatsApp can be picked with the
+   file); otherwise it downloads the file and opens WhatsApp with a
+   short summary message, telling her to attach the file. */
+async function runExport(kind, mode) {
+  const L = t();
+  let out = null;
+  try { out = await genExport(kind); } catch { out = null; }
+  if (!out || !out.blob) { toast(L.saveFail); return; }
+  if (mode === "share") {
+    const file = new File([out.blob], out.filename, { type: out.blob.type || "application/octet-stream" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: out.filename }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    download(out.blob, out.filename);
+    const msg = L.shareMsg(MONTHS[state.lang][state.month], num(state.year), num(doneCount(state.meetings)), num(state.departments.length - doneCount(state.meetings)));
+    window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    toast(L.shareNote);
+    return;
+  }
+  download(out.blob, out.filename);
+}
+function exportChoiceHTML() {
+  const L = t();
+  const names = { xls: L.excel, csv: L.csv, png: L.png, jpg: L.jpg, poster: L.poster, report: L.reportBtn };
+  return `<div class="dialog-backdrop" data-exp-backdrop>
+    <div class="dialog card" role="dialog" aria-modal="true" aria-label="${L.export}">
+      <h3 style="margin:0 0 4px">${ICON.download} ${L.export}</h3>
+      <p class="muted small" style="margin:0 0 12px">${esc(names[state.exportKind] || "")} — ${MONTHS[state.lang][state.month]} ${num(state.year)}</p>
+      <div class="row">
+        <button class="btn" id="exp-dl">${ICON.download} ${L.expDownload}</button>
+        <button class="btn wa" id="exp-share">${ICON.share2} ${L.expShare}</button>
+        <button class="btn ghost" id="exp-cancel">${L.cancel}</button>
+      </div>
+    </div>
+  </div>`;
 }
 function loadLogo() { return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = "/logo.png"; }); }
 function longDate() { return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
@@ -1893,7 +3323,7 @@ async function drawTableImage(mime, fname) {
     y += rowH;
   });
   // no footer — the image ends after the last row
-  cv.toBlob(b => download(b, fname), mime, 0.92);
+  return new Promise(res => cv.toBlob(b => res(b ? { blob: b, filename: fname } : null), mime, 0.92));
 }
 function wrapLines(x, text, maxW, maxLines) {
   const words = String(text).split(/\s+/), lines = [];
@@ -1990,7 +3420,7 @@ async function drawPoster() {
     }
     y += rowH + 14;
   });
-  cv.toBlob(b => download(b, `Monthly-Meeting-Poster-${MONTHS.en[state.month]}-${state.year}.png`), "image/png");
+  return new Promise(res => cv.toBlob(b => res(b ? { blob: b, filename: `Monthly-Meeting-Poster-${MONTHS.en[state.month]}-${state.year}.png` } : null), "image/png"));
 }
 
 /* ================= render / init ================= */
@@ -2287,7 +3717,7 @@ async function render() {
     return;
   }
   if (!state.profile) { try { await loadAll(); } catch { return; } }
-  const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], converter: [converterView, bindConverter], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings] };
+  const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], converter: [converterView, bindConverter], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings], notice: [noticeView, bindNotice], calendar: [calendarView, bindCalendar], directory: [directoryView, bindDirectory], dept: [deptDetailView, bindDeptDetail] };
   const [view, bind] = views[state.view] || views.dashboard;
   const animate = lastView !== state.view || (state.view === "converter" && lastConvTool !== state.convTool);
   lastView = state.view; lastConvTool = state.convTool;
