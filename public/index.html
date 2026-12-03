@@ -3243,10 +3243,15 @@ function bindSettings() {
 
 /* ================= exports ================= */
 function rowsData() {
-  return state.departments.map((d, i) => {
+  const mapped = state.departments.map((d) => {
     const m = meetingOf(d.id);
-    return { sl: i + 1, name: d.name, status: m?.done ? "Done" : "Pending", date: m?.done ? (m.date || "") : "" };
+    return { name: d.name, status: m?.done ? "Done" : "Pending", date: m?.done ? (m.date || "") : "" };
   });
+  /* Exports only (rowsData feeds every export generator and nothing
+     on-screen): Done departments first, then Pending — stable within
+     each group — with SL renumbered in the exported order. */
+  const sorted = [...mapped.filter(r => r.status === "Done"), ...mapped.filter(r => r.status !== "Done")];
+  return sorted.map((r, i) => ({ ...r, sl: i + 1 }));
 }
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 /* Every export generator resolves to { blob, filename } so the same
