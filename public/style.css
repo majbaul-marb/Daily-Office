@@ -217,8 +217,9 @@ main{width:100%;padding:18px 28px 56px}
 .dash-head.sky-dark .clock-ampm{color:#a5b4fc}
 .clock-cap{font-size:11.5px;color:rgba(22,33,58,.62);margin-top:2px;white-space:nowrap}
 .dash-head.sky-dark .clock-cap{color:rgba(226,232,255,.75)}
-.dash-flex{display:flex;gap:22px;align-items:flex-start;margin-top:24px}
-.dash-left{flex:1;min-width:0}
+/* Module cards fill the full content width — the To-Do panel moved to
+   its own sidebar page (Dec 3), so there is no side column any more. */
+.dash-modules{margin-top:24px}
 .modgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
 @media(min-width:1280px){.modgrid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:639px){.modgrid{grid-template-columns:1fr}}
@@ -229,8 +230,9 @@ main{width:100%;padding:18px 28px 56px}
 .progress{height:6px;border-radius:99px;background:#e7e9f2;overflow:hidden;flex:1}
 :root[data-theme="dark"] .progress{background:#232842}
 .progress>div{height:100%;background:var(--accent);border-radius:99px;transition:width .6s ease}
-aside.todo{width:360px;flex:none}
-@media(max-width:1023px){.dash-flex{flex-direction:column}aside.todo{width:100%}}
+/* To-Do page: the panel card sits in a readable column under the
+   page head; the reminder strip above it shares the same width. */
+.todo-wrap{max-width:760px}
 .todo-item{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid var(--border)}
 .todo-item span{flex:1;word-break:break-word}
 .todo-item.done span{text-decoration:line-through;color:var(--muted)}
@@ -683,6 +685,9 @@ html[data-theme="dark"] .badge.due-soon,html[data-theme="dark"] .badge.hearing-s
 /* ---- To-Do due dates + reminder strip ---- */
 .todo-due{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:3px 6px;font:inherit;font-size:12px;max-width:132px}
 .remind-card{border:1px solid #f59e0b;background:linear-gradient(180deg,rgba(245,158,11,.10),rgba(245,158,11,.04));border-radius:16px;padding:14px 16px;margin-top:16px}
+/* On the Dashboard the reminder strip links to the To-Do page. */
+.remind-card[data-goto]{cursor:pointer}
+.remind-card[data-goto]:hover{border-color:#d97706}
 .remind-head{font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .remind-head svg{width:17px;height:17px;color:#d97706}
 .remind-row{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px}

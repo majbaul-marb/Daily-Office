@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-15">
+<link rel="stylesheet" href="/style.css?v=dec2-17">
 </head>
 <body>
 <div id="app"></div>
@@ -118,7 +118,7 @@ const T = {
     backupTitle:"Backup ও Restore", backupNote:"সব তথ্যের (Department, Meeting, To-Do, Legal, Notice, Profile) একটি JSON ফাইল ডাউনলোড হবে — Password এতে থাকে না। Restore করলে বর্তমান তথ্য ফাইলের তথ্য দিয়ে বদলে যাবে; Password বদলাবে না।",
     backupDl:"Backup ডাউনলোড", restoreBtn:"Restore করুন", restorePick:"Backup ফাইল বেছে নিন", restoreConfirm:"Restore করলে বর্তমান সব তথ্য বদলে যাবে। নিশ্চিত তো?", restoreOk:"Restore সম্পন্ন হয়েছে", restoreBad:"ফাইলটি ঠিকমতো Backup ফাইল নয়।",
     searchPh:"Department, মামলা, কাজ, নোটিশ খুঁজুন…", searchNone:"কিছু পাওয়া যায়নি", searchTool:"Tool", searchDept:"Department", searchCase:"মামলা", searchTask:"কাজ", searchNotice:"নোটিশ", searchMinutes:"কার্যবিবরণী",
-    directory:"ডিরেক্টরি", dirSearchPh:"Department বা যোগাযোগের নামে খুঁজুন...", contactPerson:"যোগাযোগের ব্যক্তি", contactPhone:"মোবাইল", contactEmail:"ইমেইল",
+    directory:"ডিরেক্টরি", todoNav:"করণীয় তালিকা", dirSearchPh:"Department বা যোগাযোগের নামে খুঁজুন...", contactPerson:"যোগাযোগের ব্যক্তি", contactPhone:"মোবাইল", contactEmail:"ইমেইল",
     call:"কল করুন", mail:"মেইল করুন", noContact:"যোগাযোগের তথ্য নেই", deptContact:"যোগাযোগ", deptHistory:"এই বছরের মিটিং ইতিহাস", deptYearChart:"মাসভিত্তিক চিত্র",
     minutes:"কার্যবিবরণী (Minutes)", minutesPh:"মিটিংয়ের কার্যবিবরণী লিখুন...", minutesSave:"কার্যবিবরণী সেভ করুন", minutesBtn:"Minutes",
     diary:"মামলার ডায়েরি (Case Diary)", diaryAdd:"এন্ট্রি যোগ করুন", advocate:"আইনজীবী", diaryNotePh:"নোট লিখুন...", diaryEmpty:"কোনো এন্ট্রি নেই।", diaryDate:"তারিখ",
@@ -191,7 +191,7 @@ const T = {
     backupTitle:"Backup & Restore", backupNote:"Downloads one JSON file with all data (Departments, Meetings, To-Do, Legal, Notices, Profile) — the password is never included. Restoring replaces the current data with the file's data; your password does not change.",
     backupDl:"Download backup", restoreBtn:"Restore", restorePick:"Choose a backup file", restoreConfirm:"Restoring will replace ALL current data. Are you sure?", restoreOk:"Restore complete", restoreBad:"That file is not a valid backup file.",
     searchPh:"Search departments, cases, tasks, notices…", searchNone:"No matches", searchTool:"Tool", searchDept:"Department", searchCase:"Case", searchTask:"Task", searchNotice:"Notice", searchMinutes:"Minutes",
-    directory:"Directory", dirSearchPh:"Search by department or contact name...", contactPerson:"Contact person", contactPhone:"Mobile", contactEmail:"Email",
+    directory:"Directory", todoNav:"To-Do List", dirSearchPh:"Search by department or contact name...", contactPerson:"Contact person", contactPhone:"Mobile", contactEmail:"Email",
     call:"Call", mail:"Mail", noContact:"No contact info yet", deptContact:"Contact", deptHistory:"This year's meeting history", deptYearChart:"Month-by-month chart",
     minutes:"Meeting Minutes", minutesPh:"Write the meeting minutes...", minutesSave:"Save minutes", minutesBtn:"Minutes",
     diary:"Case Diary", diaryAdd:"Add entry", advocate:"Advocate", diaryNotePh:"Write a note...", diaryEmpty:"No entries yet.", diaryDate:"Date",
@@ -489,7 +489,7 @@ function searchMatches(q) {
   const has = (s) => String(s || "").toLowerCase().includes(q);
   state.departments.forEach(d => { if (has(d.name)) out.push({ label: d.name, sub: L.searchDept, view: "dept", deptId: d.id }); });
   state.legal.forEach(c => { if (has(c.name)) out.push({ label: c.name, sub: L.searchCase, view: "legal" }); });
-  state.todos.forEach(x => { if (has(x.text)) out.push({ label: x.text, sub: L.searchTask, view: "dashboard" }); });
+  state.todos.forEach(x => { if (has(x.text)) out.push({ label: x.text, sub: L.searchTask, view: "todo" }); });
   state.notices.forEach(n => { if (has(n.title) || has(n.body)) out.push({ label: n.title, sub: L.searchNotice, view: "notice" }); });
   // meeting minutes + notes are searchable too; a hit opens the department page
   const seenDept = new Set(out.filter(r => r.view === "dept").map(r => r.deptId));
@@ -603,7 +603,7 @@ function shell(content, animate) {
         <div><div class="htitle">${brandTitle}</div><div class="hsub">Office Daily Work Dashboard</div></div>
       </div>
       <div class="sb-menu-label">${L.menuLabel}</div>
-      <nav class="sb-nav">${navItem("dashboard", ICON.grid, L.dash)}${navItem("meeting", ICON.calendar, L.meeting)}${navItem("calendar", ICON.calDays, L.calendarPg)}${navItem("legal", ICON.scales, L.legal)}${navItem("notice", ICON.bell, L.notice)}${navItem("converter", ICON.convert, L.converter)}${navItem("directory", ICON.book, L.directory)}</nav>
+      <nav class="sb-nav">${navItem("dashboard", ICON.grid, L.dash)}${navItem("meeting", ICON.calendar, L.meeting)}${navItem("calendar", ICON.calDays, L.calendarPg)}${navItem("legal", ICON.scales, L.legal)}${navItem("notice", ICON.bell, L.notice)}${navItem("converter", ICON.convert, L.converter)}${navItem("directory", ICON.book, L.directory)}${navItem("todo", ICON.clipboard, L.todoNav)}</nav>
       <div class="sb-foot">
         <button class="profile-chip" data-profile-btn>
           <span class="avatar sm">${avatar}</span>
@@ -691,130 +691,67 @@ async function loadWeather() {
   } catch { /* silent: no weather element, no error */ }
 }
 
-function dashboardView() {
+/* ================= to-do list =================
+   The To-Do UI lives on its own page (sidebar nav, last entry — the
+   user asked for it out of the Dashboard content area, Dec 3). The
+   Dashboard keeps only the due-date reminder strip, which links to
+   the To-Do page. The item-row and reminder-strip builders are shared
+   by both places so markup and behaviour stay identical. */
+function todoDueBadge(x) {
   const L = t();
-  const total = state.departments.length, done = doneCount(state.meetings);
-  const pct = total ? Math.round(done / total * 100) : 0;
-  const pendingNames = state.departments.filter(d => !meetingOf(d.id)?.done).map(d => d.name);
-  const remaining = state.todos.filter(x => !x.done).length;
-  const legalLines = legalDashboardLines();
-  const dueBadge = (x) => {
-    if (!x.due_date) return "";
-    const s = todoDueStatus(x);
-    if (s) {
-      const txt = s.kind === "overdue" ? L.overdue(s.days) : s.kind === "today" ? L.dueToday : L.dueIn(s.days);
-      return `<span class="badge due-${s.kind}">${ICON.alert} ${txt}</span>`;
-    }
-    return `<span class="badge neutral">${ICON.calendar} ${fmtDate(x.due_date)}</span>`;
-  };
-  const todos = state.todos.map(x => `
+  if (!x.due_date) return "";
+  const s = todoDueStatus(x);
+  if (s) {
+    const txt = s.kind === "overdue" ? L.overdue(s.days) : s.kind === "today" ? L.dueToday : L.dueIn(s.days);
+    return `<span class="badge due-${s.kind}">${ICON.alert} ${txt}</span>`;
+  }
+  return `<span class="badge neutral">${ICON.calendar} ${fmtDate(x.due_date)}</span>`;
+}
+function todoItemsHTML() {
+  const L = t();
+  return state.todos.map(x => `
     <div class="todo-item ${x.done ? 'done' : ''}${state._justAdded === x.id ? ' item-in' : ''}${x.done && state._justToggled === x.id ? ' just-toggled' : ''}">
       <input type="checkbox" data-todo-toggle="${x.id}" ${x.done ? 'checked' : ''} style="width:18px;height:18px;flex:none">
       <span>${esc(x.text)}</span>
-      ${dueBadge(x)}
+      ${todoDueBadge(x)}
       <input type="date" class="todo-due" data-todo-due="${x.id}" value="${esc(x.due_date || "")}" title="${L.dueDate}" aria-label="${L.dueDate}">
       <button class="del" data-todo-del="${x.id}" title="Delete">${ICON.trash}</button>
     </div>`).join("");
+}
+function remindStripHTML(linkToPage) {
+  const L = t();
   const flagged = state.todos.map(x => ({ x, s: todoDueStatus(x) })).filter(r => r.s);
-  const remindStrip = flagged.length ? `
-  <div class="card remind-card">
+  if (!flagged.length) return "";
+  return `
+  <div class="card remind-card"${linkToPage ? ' data-goto="todo"' : ""}>
     <div class="remind-head">${ICON.bell} <b>${L.remindersTitle}</b></div>
     ${flagged.map(({ x, s }) => `<div class="remind-row"><span>${esc(x.text)}</span><span class="badge due-${s.kind}">${s.kind === "overdue" ? L.overdue(s.days) : s.kind === "today" ? L.dueToday : L.dueIn(s.days)}</span></div>`).join("")}
-  </div>` : "";
-  const noticeLines = state.notices.slice(0, 3).map(n => `
-    <div class="dash-notice">${n.pinned ? `<span class="pinmark">${ICON.pin}</span>` : ""}<span class="dash-notice-t">${esc(n.title)}</span>${n.date ? `<span class="small muted">${fmtDate(n.date)}</span>` : ""}</div>`).join("");
-  // decorative stars for the sky card (deterministic layout, no randomness
-  // per render); their visibility is driven by the --star-op scene variable
-  const skyStars = Array.from({ length: 26 }, (_, i) => {
-    const sx = ((i * 37 + 13) % 96) + 1, sy = ((i * 23 + 7) % 56) + 2;
-    const ss = i % 5 === 0 ? 3 : 2, so = (0.35 + ((i * 29) % 60) / 100).toFixed(2);
-    return `<span style="left:${sx}%;top:${sy}%;width:${ss}px;height:${ss}px;opacity:${so}"></span>`;
-  }).join("");
+  </div>`;
+}
+function todoView() {
+  const L = t();
+  const remaining = state.todos.filter(x => !x.done).length;
   return `
-  <div class="dash-head" id="dash-sky">
-    <div class="sky-scene" aria-hidden="true">
-      <div class="sky-stars">${skyStars}</div>
-      <div class="sky-glow"></div>
-      <div class="sky-body" id="dash-sky-body"></div>
-      <div class="sky-clouds"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="cloud c4"></span><span class="cloud c5"></span></div>
-    </div>
-    <h1>${L.dashTitle}</h1>
-    <div class="dash-clock">
-      <div class="clock-row"><span id="dash-clock-time">--:--:--</span><span class="clock-ampm" id="dash-clock-ampm"></span></div>
-      <div class="clock-cap">${L.tzCaption}</div>
-      <div class="dash-weather" id="dash-weather">${weatherHTML()}</div>
-    </div>
+  <div class="pagehead">
+    ${backChip()}
+    <h2>${ICON.clipboard} ${L.todoTitle}</h2>
+    <span class="badge month" style="font-size:13px;padding:5px 13px">${L.todoCount(state.todos.length, remaining)}</span>
   </div>
-  ${remindStrip}
-  <div class="dash-flex">
-    <div class="dash-left"><div class="modgrid">
-      <div class="modcard" data-goto="meeting">
-        <div class="row conv-dash-head">
-          <span class="conv-ic conv-dash-ic">${ICON.calendar}</span>
-          <h3>${num(1)}. ${L.meeting}</h3>
-          <span class="mod-arrow">${ICON.arrowUR}</span>
-        </div>
-        <div style="margin-top:9px"><span class="badge month">${MONTHS[state.lang][state.month]} ${num(state.year)}</span></div>
-        <div class="row" style="margin-top:11px;gap:6px">
-          <span class="badge ok">${ICON.check} ${L.done}: ${num(done)}টি</span>
-          <span class="badge pend">${ICON.hourglass} ${L.pending}: ${num(total - done)}টি</span>
-          <span class="badge neutral">${L.totalDepts(total)}</span>
-        </div>
-        <div style="margin-top:13px">
-          ${pendingNames.length ? `<div class="small" style="color:var(--danger);font-weight:700">${L.notYet}</div>
-          <div class="small muted clamp3" style="margin-top:3px;line-height:1.55">${pendingNames.map(esc).join(" • ")}</div>` : `<div class="small" style="color:var(--ok);font-weight:600">${ICON.checkCircle} ${L.allDone}</div>`}
-        </div>
-        <div class="row" style="margin-top:auto;padding-top:16px;gap:10px">
-          <div class="progress"><div data-prog="${pct}" data-prog-key="dash" style="width:${pct}%"></div></div>
-          <b style="font-size:16px" data-count="${pct}" data-count-key="dashPct" data-suffix="%">${num(pct)}%</b>
-        </div>
-      </div>
-      <div class="modcard" data-goto="legal">
-        <div class="row" style="gap:11px">
-          <div style="width:52px;height:52px;border-radius:50%;background:#f7efdb;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">${ICON.scales}</div>
-          <h3>${num(2)}. ${L.legal}</h3>
-        </div>
-        <div id="dash-legal-lines">${legalLines}</div>
-      </div>
-      <div class="modcard" data-goto="converter">
-        <div class="row conv-dash-head">
-          <span class="conv-ic green conv-dash-ic">${ICON.calculator}</span>
-          <h3>${num(3)}. ${L.converter}</h3>
-          <span class="mod-arrow">${ICON.arrowUR}</span>
-        </div>
-        <div class="conv-dash-list">
-          <div class="conv-dash-item">${ICON.fileText}<span>${L.ntwCardName}</span></div>
-          <div class="conv-dash-item">${ICON.convert}<span>${L.fxTitle}</span></div>
-          <div class="conv-dash-item">${ICON.image}<span>${L.imgPdfTitle}</span></div>
-          <div class="conv-dash-item">${ICON.copy}<span>${L.mergePdfTitle}</span></div>
-        </div>
-      </div>
-      <div class="modcard" data-goto="notice">
-        <div class="row conv-dash-head">
-          <span class="conv-ic amber conv-dash-ic">${ICON.bell}</span>
-          <h3>${num(4)}. ${L.notice}</h3>
-          <span class="mod-arrow">${ICON.arrowUR}</span>
-        </div>
-        <div class="dash-notices">${noticeLines || `<p class="muted small" style="margin:10px 0 0">${L.noticeEmpty}</p>`}</div>
-      </div>
-    </div></div>
-    <aside class="todo"><div class="card">
-      <div class="row" style="justify-content:space-between"><b style="font-size:16px">${ICON.clipboard} ${L.todoTitle}</b><span class="badge month">${L.todoCount(state.todos.length, remaining)}</span></div>
-      <div class="row" style="margin-top:13px">
+  <div class="todo-wrap">
+    ${remindStripHTML(false)}
+    <div class="card mt">
+      <div class="row">
         <input id="todo-input" placeholder="${L.todoPh}" style="flex:1;min-width:120px">
         <input type="date" id="todo-due" title="${L.dueDate}" aria-label="${L.dueDate}">
         <button class="btn" id="todo-add">${L.add}</button>
       </div>
-      <div style="margin-top:6px">${todos || `<p class="muted small">${L.todoEmpty}</p>`}</div>
+      <div style="margin-top:6px">${todoItemsHTML() || `<p class="muted small">${L.todoEmpty}</p>`}</div>
       ${state.todos.some(x => x.done) ? `<button class="btn ghost sm mt" id="todo-clear">${L.clearDone}</button>` : ""}
-    </div></aside>
-  </div>
-  ${chartsSection(true)}`;
+    </div>
+  </div>`;
 }
-function bindDashboard() {
-  bindCharts();
-  loadWeather();
-  document.querySelectorAll("[data-goto]").forEach(el => el.onclick = () => { state.view = el.dataset.goto; if (state.view === "converter") state.convTool = null; render(); });
+function bindTodo() {
+  $("[data-back]").onclick = () => { state.view = "dashboard"; render(); };
   const add = async () => {
     const inp = $("#todo-input"), v = inp.value.trim(); if (!v) return;
     const dueEl = $("#todo-due"), dueDate = dueEl && dueEl.value ? dueEl.value : null;
@@ -865,6 +802,98 @@ function bindDashboard() {
       () => post("/api/todos/clear-done"),
       () => { state.todos = prev; });
   };
+}
+
+function dashboardView() {
+  const L = t();
+  const total = state.departments.length, done = doneCount(state.meetings);
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const pendingNames = state.departments.filter(d => !meetingOf(d.id)?.done).map(d => d.name);
+  const legalLines = legalDashboardLines();
+  const remindStrip = remindStripHTML(true);
+  const noticeLines = state.notices.slice(0, 3).map(n => `
+    <div class="dash-notice">${n.pinned ? `<span class="pinmark">${ICON.pin}</span>` : ""}<span class="dash-notice-t">${esc(n.title)}</span>${n.date ? `<span class="small muted">${fmtDate(n.date)}</span>` : ""}</div>`).join("");
+  // decorative stars for the sky card (deterministic layout, no randomness
+  // per render); their visibility is driven by the --star-op scene variable
+  const skyStars = Array.from({ length: 26 }, (_, i) => {
+    const sx = ((i * 37 + 13) % 96) + 1, sy = ((i * 23 + 7) % 56) + 2;
+    const ss = i % 5 === 0 ? 3 : 2, so = (0.35 + ((i * 29) % 60) / 100).toFixed(2);
+    return `<span style="left:${sx}%;top:${sy}%;width:${ss}px;height:${ss}px;opacity:${so}"></span>`;
+  }).join("");
+  return `
+  <div class="dash-head" id="dash-sky">
+    <div class="sky-scene" aria-hidden="true">
+      <div class="sky-stars">${skyStars}</div>
+      <div class="sky-glow"></div>
+      <div class="sky-body" id="dash-sky-body"></div>
+      <div class="sky-clouds"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span><span class="cloud c4"></span><span class="cloud c5"></span></div>
+    </div>
+    <h1>${L.dashTitle}</h1>
+    <div class="dash-clock">
+      <div class="clock-row"><span id="dash-clock-time">--:--:--</span><span class="clock-ampm" id="dash-clock-ampm"></span></div>
+      <div class="clock-cap">${L.tzCaption}</div>
+      <div class="dash-weather" id="dash-weather">${weatherHTML()}</div>
+    </div>
+  </div>
+  ${remindStrip}
+  <div class="dash-modules"><div class="modgrid">
+      <div class="modcard" data-goto="meeting">
+        <div class="row conv-dash-head">
+          <span class="conv-ic conv-dash-ic">${ICON.calendar}</span>
+          <h3>${num(1)}. ${L.meeting}</h3>
+          <span class="mod-arrow">${ICON.arrowUR}</span>
+        </div>
+        <div style="margin-top:9px"><span class="badge month">${MONTHS[state.lang][state.month]} ${num(state.year)}</span></div>
+        <div class="row" style="margin-top:11px;gap:6px">
+          <span class="badge ok">${ICON.check} ${L.done}: ${num(done)}টি</span>
+          <span class="badge pend">${ICON.hourglass} ${L.pending}: ${num(total - done)}টি</span>
+          <span class="badge neutral">${L.totalDepts(total)}</span>
+        </div>
+        <div style="margin-top:13px">
+          ${pendingNames.length ? `<div class="small" style="color:var(--danger);font-weight:700">${L.notYet}</div>
+          <div class="small muted clamp3" style="margin-top:3px;line-height:1.55">${pendingNames.map(esc).join(" • ")}</div>` : `<div class="small" style="color:var(--ok);font-weight:600">${ICON.checkCircle} ${L.allDone}</div>`}
+        </div>
+        <div class="row" style="margin-top:auto;padding-top:16px;gap:10px">
+          <div class="progress"><div data-prog="${pct}" data-prog-key="dash" style="width:${pct}%"></div></div>
+          <b style="font-size:16px" data-count="${pct}" data-count-key="dashPct" data-suffix="%">${num(pct)}%</b>
+        </div>
+      </div>
+      <div class="modcard" data-goto="legal">
+        <div class="row" style="gap:11px">
+          <div style="width:52px;height:52px;border-radius:50%;background:#f7efdb;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">${ICON.scales}</div>
+          <h3>${num(2)}. ${L.legal}</h3>
+        </div>
+        <div id="dash-legal-lines">${legalLines}</div>
+      </div>
+      <div class="modcard" data-goto="converter">
+        <div class="row conv-dash-head">
+          <span class="conv-ic green conv-dash-ic">${ICON.calculator}</span>
+          <h3>${num(3)}. ${L.converter}</h3>
+          <span class="mod-arrow">${ICON.arrowUR}</span>
+        </div>
+        <div class="conv-dash-list">
+          <div class="conv-dash-item">${ICON.fileText}<span>${L.ntwCardName}</span></div>
+          <div class="conv-dash-item">${ICON.convert}<span>${L.fxTitle}</span></div>
+          <div class="conv-dash-item">${ICON.image}<span>${L.imgPdfTitle}</span></div>
+          <div class="conv-dash-item">${ICON.copy}<span>${L.mergePdfTitle}</span></div>
+        </div>
+      </div>
+      <div class="modcard" data-goto="notice">
+        <div class="row conv-dash-head">
+          <span class="conv-ic amber conv-dash-ic">${ICON.bell}</span>
+          <h3>${num(4)}. ${L.notice}</h3>
+          <span class="mod-arrow">${ICON.arrowUR}</span>
+        </div>
+        <div class="dash-notices">${noticeLines || `<p class="muted small" style="margin:10px 0 0">${L.noticeEmpty}</p>`}</div>
+      </div>
+    </div></div>
+  ${chartsSection(true)}`;
+}
+function bindDashboard() {
+  bindCharts();
+  loadWeather();
+  // Module cards AND the reminder strip (data-goto="todo") navigate here.
+  document.querySelectorAll("[data-goto]").forEach(el => el.onclick = () => { state.view = el.dataset.goto; if (state.view === "converter") state.convTool = null; render(); });
 }
 
 
@@ -2376,8 +2405,6 @@ function meetingView() {
     <div class="statcard"><div class="n" style="color:var(--danger)" data-count="${pend}" data-count-key="statPend">${num(pend)}</div><div class="l">${ICON.hourglass} ${L.statPending}</div></div>
   </div>
   <div class="progress" style="margin-top:14px;flex:none"><div data-prog="${pct}" data-prog-key="meet" style="width:${pct}%"></div></div>
-  ${meetingInsightsHTML()}
-  ${chartsSection(false)}
   <div class="searchrow">
     <input id="m-search" placeholder="${L.searchPh}" value="${esc(state.search)}">
     ${pill("all", L.fAll)}${pill("done", L.fDone)}${pill("pending", L.fPending)}
@@ -2386,6 +2413,8 @@ function meetingView() {
   ${pendList.length ? `<div class="grid g-dept">${pendList.map(mCard).join("")}</div>` : `<p class="muted small">${L.noMatch}</p>`}` : ""}
   ${showDone ? `<div class="secttl done">${ICON.checkCircle} ${L.secDone(doneList.length)}</div>
   ${doneList.length ? `<div class="grid g-dept">${doneList.map(mCard).join("")}</div>` : `<p class="muted small">${L.noMatch}</p>`}` : ""}
+  ${meetingInsightsHTML()}
+  ${chartsSection(false)}
   <div class="card mt" style="margin-top:26px"><h3 style="margin:0 0 14px;font-size:19px">${L.summary(state.year)}</h3><div class="months">${tiles}</div></div>
   ${state.minutesId ? minutesDialogHTML() : ""}
   ${state.exportKind ? exportChoiceHTML() : ""}`;
@@ -3717,7 +3746,7 @@ async function render() {
     return;
   }
   if (!state.profile) { try { await loadAll(); } catch { return; } }
-  const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], converter: [converterView, bindConverter], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings], notice: [noticeView, bindNotice], calendar: [calendarView, bindCalendar], directory: [directoryView, bindDirectory], dept: [deptDetailView, bindDeptDetail] };
+  const views = { dashboard: [dashboardView, bindDashboard], meeting: [meetingView, bindMeeting], legal: [legalView, bindLegal], converter: [converterView, bindConverter], departments: [deptView, bindDepts], profile: [profileView, bindProfile], settings: [settingsView, bindSettings], notice: [noticeView, bindNotice], calendar: [calendarView, bindCalendar], directory: [directoryView, bindDirectory], dept: [deptDetailView, bindDeptDetail], todo: [todoView, bindTodo] };
   const [view, bind] = views[state.view] || views.dashboard;
   const animate = lastView !== state.view || (state.view === "converter" && lastConvTool !== state.convTool);
   lastView = state.view; lastConvTool = state.convTool;
