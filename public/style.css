@@ -74,13 +74,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .pc-name{flex:1;text-align:left;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .mainwrap{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;gap:14px;padding:22px 28px 2px}
-.crumb{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pagetitle{font-size:24px;font-weight:700;margin:0;line-height:1.2}
 .hspace{flex:1}
 main{width:100%;padding:18px 28px 56px}
-.langswitch{display:flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;flex:none;background:var(--surface)}
-.langswitch button{border:none;background:transparent;color:var(--muted);padding:7px 14px;font-weight:700;font-size:13px}
-.langswitch button.on{background:var(--accent);color:#fff;border-radius:999px}
 .iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text);flex:none;padding:0}
 .iconbtn svg{width:19px;height:19px}
 .avatar{width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;border:none;flex:none;overflow:hidden;padding:0}
@@ -105,7 +101,6 @@ main{width:100%;padding:18px 28px 56px}
   .mobilebar .htitle{font-size:17px}
   .mobilebar .dropdown{top:46px}
   .topbar{padding:18px 16px 0}
-  .topbar-lang{display:none}
   main{padding:16px 14px 48px}
 }
 
@@ -508,7 +503,7 @@ details.exportmenu[open ] .dropdown{animation:popIn .14s ease-out;transform-orig
    skipped entirely under prefers-reduced-motion) */
 .card-in{animation:fadeUp .3s ease-out both}
 /* buttons & controls: smooth colour changes + a gentle press */
-.btn,.donebtn,.undobtn,.notesbtn,.pill,.chip,.sb-nav button,.langswitch button,.profile-chip,.swatch,.month-tile{transition:background-color .16s ease,color .16s ease,border-color .16s ease,filter .16s ease,transform .12s ease,box-shadow .16s ease}
+.btn,.donebtn,.undobtn,.notesbtn,.pill,.chip,.sb-nav button,.profile-chip,.swatch,.month-tile{transition:background-color .16s ease,color .16s ease,border-color .16s ease,filter .16s ease,transform .12s ease,box-shadow .16s ease}
 .btn:active,.donebtn:active,.undobtn:active,.notesbtn:active,.pill:active,.chip:active,.sb-nav button:active,.profile-chip:active{transform:scale(.98)}
 .swatch:active{transform:scale(.95)}
 /* card hover lift — pointer devices only */
@@ -549,7 +544,7 @@ a:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--accent);ou
 /* --- theme switching: main surfaces ease between light/dark + accents ---
    (cards keep transform/box-shadow in the same list so hover lift and the
    Mark Done FLIP glide keep working exactly as before) */
-body,.sidebar,.mobilebar,.dropdown,.toolgroup,.conv-resultbox,.langswitch{transition:background-color .3s ease,border-color .3s ease,color .3s ease}
+body,.sidebar,.mobilebar,.dropdown,.toolgroup,.conv-resultbox{transition:background-color .3s ease,border-color .3s ease,color .3s ease}
 .sidebar{transition:background-color .3s ease,border-color .3s ease,color .3s ease,transform .25s ease}
 .card,.modcard,.mcard,.statcard,.chartcard,.month-tile,.conv-fileitem{transition:background-color .3s ease,border-color .25s ease,transform .2s ease,box-shadow .2s ease}
 
@@ -780,7 +775,7 @@ html[data-theme="dark"] .bar-pend{fill:#881337}
 .dash-weather{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:7px;font-size:13px;font-weight:650}
 .dash-weather:empty{display:none}
 .wx-temp{font-size:17px;font-weight:800}
-.wx-cond,.wx-hilo,.wx-rain{opacity:.92}
+.wx-cond,.wx-hilo{opacity:.92}
 
 /* ---- converter additions ---- */
 .vat-rows{display:grid;gap:8px}

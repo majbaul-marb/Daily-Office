@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-17">
+<link rel="stylesheet" href="/style.css?v=dec2-19">
 </head>
 <body>
 <div id="app"></div>
@@ -22,7 +22,7 @@
 const $ = (s, el=document) => el.querySelector(s);
 const state = {
   token: localStorage.getItem("odw-token") || "",
-  lang: localStorage.getItem("odw-lang") || "en",
+  lang: "en", // English only (Dec 3): the BEN/Eng switch was removed at the user's request — the UI language is locked to English and any saved "odw-lang" preference is cleared on load (see below) and never read again.
   theme: localStorage.getItem("odw-theme") || "light",
   color: localStorage.getItem("odw-color-theme") || "indigo",
   view: "dashboard",
@@ -42,6 +42,7 @@ const state = {
 };
 document.documentElement.dataset.theme = state.theme;
 document.documentElement.dataset.color = state.color;
+localStorage.removeItem("odw-lang"); // English only (Dec 3): drop any stale BEN preference
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const num = (n) => state.lang === "bn" ? String(n).replace(/\d/g, d => BN_DIGITS[d]) : String(n);
@@ -125,7 +126,7 @@ const T = {
     compTitle:"ছবি Compress / Resize", compPick:"ছবি বেছে নিন", compQuality:"Quality (%)", compMaxW:"সর্বোচ্চ প্রস্থ", compOrig:"আসল", compNew:"নতুন", compDownload:"ডাউনলোড", compProcess:"Compress করুন", compFmt:"ফরম্যাট", compFail:"ছবিটি প্রসেস করা যায়নি।",
     qrTitle:"QR Code", qrPh:"লেখা বা লিংক লিখুন...", qrDownload:"QR PNG ডাউনলোড", qrLibErr:"QR লাইব্রেরি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", qrEmpty:"লেখা লিখলেই QR Code এখানে দেখা যাবে।",
     wmTitle:"PDF Watermark", wmPick:"PDF ফাইল বেছে নিন", wmText:"Watermark লেখা", wmOpacity:"Opacity (%)", wmBtn:"Watermark দিয়ে ডাউনলোড", wmNoFile:"আগে একটি PDF ফাইল বেছে নিন।",
-    wxToday:"আজকের আবহাওয়া (ঢাকা)", wxRain:"বৃষ্টির সম্ভাবনা",
+    wxToday:"আজকের আবহাওয়া (ঢাকা)",
   },
   en: { dash:"Dashboard", meeting:"Monthly Meeting", legal:"Legal", depts:"Departments",
     dashTitle:"Office Work", tzCaption:"Dhaka, Bangladesh • GMT+6",
@@ -198,7 +199,7 @@ const T = {
     compTitle:"Image Compress / Resize", compPick:"Choose images", compQuality:"Quality (%)", compMaxW:"Max width", compOrig:"Original", compNew:"New", compDownload:"Download", compProcess:"Compress", compFmt:"Format", compFail:"Could not process this image.",
     qrTitle:"QR Code", qrPh:"Type text or a link...", qrDownload:"Download QR PNG", qrLibErr:"Could not load the QR library — check your internet connection and try again.", qrEmpty:"Type something and the QR code will appear here.",
     wmTitle:"PDF Watermark", wmPick:"Choose a PDF file", wmText:"Watermark text", wmOpacity:"Opacity (%)", wmBtn:"Download with watermark", wmNoFile:"Choose a PDF file first.",
-    wxToday:"Today's weather (Dhaka)", wxRain:"Rain chance",
+    wxToday:"Today's weather (Dhaka)",
   },
 };
 const t = () => T[state.lang];
@@ -459,11 +460,7 @@ const ICON = {
 function themeBtn() {
   return `<button class="iconbtn" id="themeBtn" aria-label="Light/Dark" title="Light/Dark">${state.theme === "dark" ? SUN : MOON}</button>`;
 }
-function langSwitch() {
-  return `<div class="langswitch"><button data-lang="bn" class="${state.lang==='bn'?'on':''}">BEN</button><button data-lang="en" class="${state.lang==='en'?'on':''}">Eng</button></div>`;
-}
 function bindChrome() {
-  document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { state.lang = b.dataset.lang; localStorage.setItem("odw-lang", state.lang); render(); });
   const tb = $("#themeBtn"); if (tb) tb.onclick = () => { state.theme = state.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = state.theme; localStorage.setItem("odw-theme", state.theme); render(); };
   bindSearch();
 }
@@ -542,7 +539,7 @@ function loginView(passwordSet) {
     ${passwordSet ? "" : `<div class="field"><input id="li-pw2" type="password" placeholder="${L.pwAgain}"></div>`}
     <div class="err" id="li-err"></div>
     <button class="btn submit" id="li-btn">${passwordSet ? L.login : L.setupBtn}</button>
-    <div class="login-switches">${langSwitch()}${themeBtn()}</div>
+    <div class="login-switches">${themeBtn()}</div>
   </div></div>`;
   bindChrome();
   const submit = async () => {
@@ -572,8 +569,8 @@ function loginView(passwordSet) {
 
 /* ================= app shell =================
    Desktop: 240px left sidebar (brand, icon nav, profile chip at the bottom
-   whose menu opens upward) + main column with a slim top bar (breadcrumb,
-   big page title on the Dashboard only, BEN/Eng switch). Mobile: fixed top
+   whose menu opens upward) + main column with a slim top bar (big page
+   title on the Dashboard only, global search). Mobile: fixed top
    bar with hamburger; the sidebar turns into a slide-in drawer over a
    dimmed scrim. */
 function shell(content, animate) {
@@ -586,7 +583,9 @@ function shell(content, animate) {
   // Departments, My Profile, Settings) renders its own heading beside its
   // back chip, so also printing the title here showed it twice — the user
   // asked for the upper one to be deleted (Dec 2). The breadcrumb line
-  // above the title stays on all pages.
+  // ("OFFICE DASHBOARD / <Month Year>") that used to sit above it was
+  // deleted too (Dec 3) — the top bar now holds only the Dashboard title,
+  // the global search and the language switch.
   const showTopTitle = state.view === "dashboard";
   const navItem = (v, icon, label) => `<button data-view="${v}" class="${state.view===v?'on':''}">${icon}<span>${label}</span>${state.view===v?'<span class="nav-dot"></span>':''}</button>`;
   const menu = (cls) => state.menuOpen ? `<div class="dropdown ${cls}">
@@ -619,20 +618,15 @@ function shell(content, animate) {
         <div class="logo-mark sm">অ</div>
         <div class="htitle">${brandTitle}</div>
         <div class="hspace"></div>
-        ${langSwitch()}
         <div class="menuwrap">
           <button class="avatar sm" data-profile-btn>${avatar}</button>
           ${menu("")}
         </div>
       </div>
       <div class="topbar">
-        <div>
-          <div class="crumb">${state.lang === 'bn' ? "অফিস ড্যাশবোর্ড" : "OFFICE DASHBOARD"} / ${MONTHS[state.lang][state.month]} ${num(state.year)}</div>
-          ${showTopTitle ? `<h1 class="pagetitle">${L.dash}</h1>` : ""}
-        </div>
+        ${showTopTitle ? `<div><h1 class="pagetitle">${L.dash}</h1></div>` : ""}
         <div class="globsearch"><span class="gs-ic">${ICON.search}</span><input id="gs-input" placeholder="${L.searchPh}" autocomplete="off"><div class="gs-results" id="gs-results" hidden></div></div>
         <div class="hspace"></div>
-        <div class="topbar-lang">${langSwitch()}</div>
       </div>
       <main class="${animate ? "view-in" : ""}">${content}</main>
     </div>
@@ -668,8 +662,7 @@ function weatherHTML() {
   if (!weatherCache) return "";
   const L = t(), w = weatherCache;
   return `<span class="wx-temp">${num(w.temp)}°C</span><span class="wx-cond">${esc(wxLabel(w.code))}</span>`
-    + `<span class="wx-hilo">↑${num(w.hi)}° ↓${num(w.lo)}°</span>`
-    + (w.rain !== null && w.rain !== undefined ? `<span class="wx-rain">${L.wxRain}: ${num(w.rain)}%</span>` : "");
+    + `<span class="wx-hilo">↑${num(w.hi)}° ↓${num(w.lo)}°</span>`;
 }
 function paintWeather() { const el = document.getElementById("dash-weather"); if (el && weatherCache) el.innerHTML = weatherHTML(); }
 async function loadWeather() {
@@ -678,13 +671,12 @@ async function loadWeather() {
     if (raw) { const w = JSON.parse(raw); if (w && Date.now() - w.at < 30 * 60000 && w.data) { weatherCache = w.data; paintWeather(); return; } }
   } catch { /* cache is best-effort */ }
   try {
-    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=23.8103&longitude=90.4125&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FDhaka");
+    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=23.8103&longitude=90.4125&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FDhaka");
     const j = await res.json();
     if (!j || !j.current || !j.daily) return;
     weatherCache = {
       temp: Math.round(j.current.temperature_2m), code: j.current.weather_code,
       hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]),
-      rain: Array.isArray(j.daily.precipitation_probability_max) ? j.daily.precipitation_probability_max[0] : null,
     };
     try { localStorage.setItem("odw-weather", JSON.stringify({ at: Date.now(), data: weatherCache })); } catch { /* ignore */ }
     paintWeather();
