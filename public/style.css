@@ -128,22 +128,81 @@ main{width:100%;padding:18px 28px 56px}
    night (18:30–06:00), left 4%→92%, top 68%→20%→68%; the 1s linear
    transition makes the disc glide slowly instead of jumping. */
 .sky-body{position:absolute;width:42px;height:42px;border-radius:50%;transform:translate(-50%,-50%);transition:left 1s linear,top 1s linear;opacity:0}
-/* soft clouds drifting across the sky card (transform-only animation).
-   Colour + opacity come from the same sky-phase logic as the gradient:
-   applySkyScene sets --cloud / --cloud-op every second (bright white by
-   day, warm at sunrise/sunset, faint at night). The scene layer sits at
-   z-index 0, so clouds always pass BEHIND the heading and the clock. */
+/* realistic clouds drifting across the sky card (transform-only drift,
+   with a barely-there scale "breathing" folded into the same keyframes).
+   Each cloud is a CLUSTER of many overlapping radial-gradient lobes —
+   an irregular cumulus silhouette (domed top, flatter base) — instead of
+   the old three neat bumps. A top-lit shading layer (bright crown,
+   shaded underside) is masked to the very same lobe cluster, and a soft
+   drop-shadow that follows the silhouette gives depth from beneath.
+   Colour still comes from the sky-phase logic: applySkyScene sets
+   --cloud / --cloud-op every second (bright white by day, warm peach at
+   sunrise/sunset, dim blue-grey at night); the bright/shade tones below
+   are DERIVED from --cloud with color-mix, so the shading follows the
+   phases instead of fighting them. The scene layer sits at z-index 0,
+   so clouds always pass BEHIND the heading and the clock. */
 .sky-clouds{position:absolute;inset:0;opacity:var(--cloud-op,.85);transition:opacity 1s linear}
-.cloud{position:absolute;left:0;border-radius:999px;background:var(--cloud,#fff);filter:blur(1px);animation:cloudDrift linear infinite;will-change:transform}
-.cloud::before,.cloud::after{content:"";position:absolute;border-radius:50%;background:inherit}
-.cloud::before{width:52%;height:185%;left:16%;top:-92%}
-.cloud::after{width:36%;height:128%;right:15%;top:-52%}
-@keyframes cloudDrift{0%{transform:translateX(-180px) translateY(0)}50%{transform:translateX(50vw) translateY(4px)}100%{transform:translateX(105vw) translateY(0)}}
-.cloud.c1{top:14%;width:120px;height:30px;opacity:.95;animation-duration:125s;animation-delay:-18s}
-.cloud.c2{top:36%;width:84px;height:22px;opacity:.7;animation-duration:90s;animation-delay:-54s}
-.cloud.c3{top:60%;width:150px;height:36px;opacity:.85;animation-duration:155s;animation-delay:-98s}
-.cloud.c4{top:24%;width:64px;height:17px;opacity:.55;animation-duration:72s;animation-delay:-36s}
-.cloud.c5{top:74%;width:96px;height:24px;opacity:.6;animation-duration:108s;animation-delay:-72s}
+.cloud{
+  --cl-bright:color-mix(in srgb,var(--cloud,#fff) 40%,#ffffff);
+  --cl-mid:var(--cloud,#fff);
+  --cl-shade:color-mix(in srgb,var(--cloud,#fff) 52%,#43557a);
+  position:absolute;left:0;background:var(--lobes);
+  filter:blur(.6px) drop-shadow(0 15px 13px rgba(23,38,72,.16));
+  animation:cloudDrift linear infinite;will-change:transform}
+@supports ((mask-image:linear-gradient(#000,#000)) or (-webkit-mask-image:linear-gradient(#000,#000))){
+  .cloud::before{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.12) 36%,rgba(255,255,255,0) 56%,color-mix(in srgb,var(--cloud,#fff) 26%,rgba(50,66,100,.6)) 100%);
+    -webkit-mask-image:var(--lobes);mask-image:var(--lobes);
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+}
+@keyframes cloudDrift{0%{transform:translateX(-240px) translateY(0) scale(1)}50%{transform:translateX(50vw) translateY(5px) scale(1.03)}100%{transform:translateX(105vw) translateY(0) scale(1)}}
+.cloud.c1{--lobes:
+  radial-gradient(30% 48% at 46% 30%,color-mix(in srgb,var(--cl-bright) 94%,transparent) 0%,color-mix(in srgb,var(--cl-bright) 62%,transparent) 55%,transparent 74%),
+  radial-gradient(48% 66% at 50% 45%,color-mix(in srgb,var(--cl-mid) 94%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 62%,transparent) 55%,transparent 74%),
+  radial-gradient(36% 52% at 27% 55%,color-mix(in srgb,var(--cl-mid) 90%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 58%,transparent) 55%,transparent 74%),
+  radial-gradient(38% 56% at 71% 51%,color-mix(in srgb,var(--cl-mid) 90%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 58%,transparent) 55%,transparent 74%),
+  radial-gradient(22% 36% at 12% 64%,color-mix(in srgb,var(--cl-mid) 78%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 48%,transparent) 55%,transparent 74%),
+  radial-gradient(24% 38% at 88% 61%,color-mix(in srgb,var(--cl-mid) 78%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 48%,transparent) 55%,transparent 74%),
+  radial-gradient(82% 44% at 50% 71%,color-mix(in srgb,var(--cl-mid) 82%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 52%,transparent) 55%,transparent 75%),
+  radial-gradient(64% 32% at 50% 81%,color-mix(in srgb,var(--cl-shade) 78%,transparent) 0%,color-mix(in srgb,var(--cl-shade) 46%,transparent) 55%,transparent 75%);
+  top:10%;width:150px;height:56px;opacity:.95;animation-duration:125s;animation-delay:-18s}
+.cloud.c2{--lobes:
+  radial-gradient(28% 46% at 59% 31%,color-mix(in srgb,var(--cl-bright) 84%,transparent) 0%,color-mix(in srgb,var(--cl-bright) 54%,transparent) 55%,transparent 74%),
+  radial-gradient(46% 64% at 56% 46%,color-mix(in srgb,var(--cl-mid) 92%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 60%,transparent) 55%,transparent 74%),
+  radial-gradient(38% 54% at 29% 56%,color-mix(in srgb,var(--cl-mid) 84%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 52%,transparent) 55%,transparent 74%),
+  radial-gradient(26% 40% at 83% 59%,color-mix(in srgb,var(--cl-mid) 76%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 46%,transparent) 55%,transparent 74%),
+  radial-gradient(18% 32% at 8% 66%,color-mix(in srgb,var(--cl-mid) 62%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 38%,transparent) 55%,transparent 74%),
+  radial-gradient(84% 46% at 48% 71%,color-mix(in srgb,var(--cl-mid) 80%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 50%,transparent) 55%,transparent 75%),
+  radial-gradient(60% 32% at 52% 81%,color-mix(in srgb,var(--cl-shade) 74%,transparent) 0%,color-mix(in srgb,var(--cl-shade) 44%,transparent) 55%,transparent 75%);
+  top:33%;width:104px;height:42px;opacity:.7;animation-duration:90s;animation-delay:-54s}
+.cloud.c3{--lobes:
+  radial-gradient(25% 44% at 39% 28%,color-mix(in srgb,var(--cl-bright) 94%,transparent) 0%,color-mix(in srgb,var(--cl-bright) 62%,transparent) 55%,transparent 74%),
+  radial-gradient(40% 60% at 37% 43%,color-mix(in srgb,var(--cl-mid) 94%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 62%,transparent) 55%,transparent 74%),
+  radial-gradient(42% 64% at 63% 41%,color-mix(in srgb,var(--cl-mid) 94%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 62%,transparent) 55%,transparent 74%),
+  radial-gradient(30% 48% at 17% 56%,color-mix(in srgb,var(--cl-mid) 84%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 52%,transparent) 55%,transparent 74%),
+  radial-gradient(30% 50% at 84% 53%,color-mix(in srgb,var(--cl-mid) 84%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 52%,transparent) 55%,transparent 74%),
+  radial-gradient(17% 32% at 5% 65%,color-mix(in srgb,var(--cl-mid) 62%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 38%,transparent) 55%,transparent 74%),
+  radial-gradient(17% 32% at 95% 63%,color-mix(in srgb,var(--cl-mid) 62%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 38%,transparent) 55%,transparent 74%),
+  radial-gradient(52% 38% at 50% 63%,color-mix(in srgb,var(--cl-mid) 76%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 46%,transparent) 55%,transparent 75%),
+  radial-gradient(85% 42% at 50% 72%,color-mix(in srgb,var(--cl-mid) 82%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 52%,transparent) 55%,transparent 75%),
+  radial-gradient(66% 30% at 50% 82%,color-mix(in srgb,var(--cl-shade) 78%,transparent) 0%,color-mix(in srgb,var(--cl-shade) 46%,transparent) 55%,transparent 75%);
+  top:50%;width:190px;height:66px;opacity:.85;animation-duration:155s;animation-delay:-98s}
+.cloud.c4{--lobes:
+  radial-gradient(50% 64% at 45% 46%,color-mix(in srgb,var(--cl-mid) 78%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 48%,transparent) 55%,transparent 74%),
+  radial-gradient(36% 50% at 24% 57%,color-mix(in srgb,var(--cl-mid) 64%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 40%,transparent) 55%,transparent 74%),
+  radial-gradient(32% 46% at 75% 55%,color-mix(in srgb,var(--cl-mid) 64%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 40%,transparent) 55%,transparent 74%),
+  radial-gradient(82% 44% at 50% 71%,color-mix(in srgb,var(--cl-mid) 66%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 42%,transparent) 55%,transparent 75%),
+  radial-gradient(58% 30% at 50% 81%,color-mix(in srgb,var(--cl-shade) 60%,transparent) 0%,color-mix(in srgb,var(--cl-shade) 36%,transparent) 55%,transparent 75%);
+  top:21%;width:84px;height:34px;opacity:.55;animation-duration:72s;animation-delay:-36s}
+.cloud.c5{--lobes:
+  radial-gradient(29% 47% at 63% 30%,color-mix(in srgb,var(--cl-bright) 92%,transparent) 0%,color-mix(in srgb,var(--cl-bright) 60%,transparent) 55%,transparent 74%),
+  radial-gradient(47% 63% at 58% 45%,color-mix(in srgb,var(--cl-mid) 92%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 60%,transparent) 55%,transparent 74%),
+  radial-gradient(38% 54% at 30% 53%,color-mix(in srgb,var(--cl-mid) 88%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 56%,transparent) 55%,transparent 74%),
+  radial-gradient(24% 38% at 86% 60%,color-mix(in srgb,var(--cl-mid) 76%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 46%,transparent) 55%,transparent 74%),
+  radial-gradient(21% 34% at 10% 63%,color-mix(in srgb,var(--cl-mid) 76%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 46%,transparent) 55%,transparent 74%),
+  radial-gradient(83% 44% at 50% 71%,color-mix(in srgb,var(--cl-mid) 80%,transparent) 0%,color-mix(in srgb,var(--cl-mid) 50%,transparent) 55%,transparent 75%),
+  radial-gradient(62% 31% at 48% 81%,color-mix(in srgb,var(--cl-shade) 76%,transparent) 0%,color-mix(in srgb,var(--cl-shade) 45%,transparent) 55%,transparent 75%);
+  top:69%;width:124px;height:48px;opacity:.6;animation-duration:108s;animation-delay:-72s}
 @media (prefers-reduced-motion: reduce){.cloud{animation:none}}
 /* the clock sits in a GLASS pill (Dec 2, user request): the background is
    translucent — ~30% white by day, dark glass at night — with a backdrop
