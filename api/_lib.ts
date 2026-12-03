@@ -91,7 +91,43 @@ CREATE TABLE IF NOT EXISTS todos (
   done INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS notices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  date TEXT,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
 `);
+      // Additive migrations (Dec 2 feature round): existing live rows
+      // survive — new columns arrive with defaults, never a table rebuild.
+      const todoCols = await all("PRAGMA table_info(todos)");
+      if (!todoCols.some((c: any) => c.name === "due_date")) {
+        await run("ALTER TABLE todos ADD COLUMN due_date TEXT");
+      }
+      const legalCols = await all("PRAGMA table_info(legal_cards)");
+      if (!legalCols.some((c: any) => c.name === "urgent")) {
+        await run("ALTER TABLE legal_cards ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0");
+      }
+      const deptCols = await all("PRAGMA table_info(departments)");
+      for (const col of ["contact_name", "contact_phone", "contact_email"]) {
+        if (!deptCols.some((c: any) => c.name === col)) {
+          await run(`ALTER TABLE departments ADD COLUMN ${col} TEXT`);
+        }
+      }
+      const meetCols = await all("PRAGMA table_info(meetings)");
+      if (!meetCols.some((c: any) => c.name === "minutes")) {
+        await run("ALTER TABLE meetings ADD COLUMN minutes TEXT");
+      }
+      await db.execute(`CREATE TABLE IF NOT EXISTS legal_diary (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        card_id INTEGER NOT NULL,
+        date TEXT,
+        note TEXT NOT NULL DEFAULT '',
+        advocate TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL
+      )`);
       const dc = await db.execute("SELECT COUNT(*) AS c FROM departments");
       if (Number(dc.rows[0].c) === 0) {
         await db.batch(
@@ -367,7 +403,15 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse> {
     return resp({ ok: true, id: r.lastInsertRowid });
   }
   if (p === "/api/departments/update" && method === "POST") {
-    await run("UPDATE departments SET name = ? WHERE id = ?", [String(b.name || "").trim(), b.id]);
+    const cur = (await one("SELECT * FROM departments WHERE id = ?", [b.id])) as any;
+    if (!cur) return resp({ ok: false, error: "not_found" }, 404);
+    await run("UPDATE departments SET name = ?, contact_name = ?, contact_phone = ?, contact_email = ? WHERE id = ?", [
+      b.name !== undefined ? String(b.name).trim() : cur.name,
+      b.contactName !== undefined ? (b.contactName ? String(b.contactName).trim() : null) : cur.contact_name,
+      b.contactPhone !== undefined ? (b.contactPhone ? String(b.contactPhone).trim() : null) : cur.contact_phone,
+      b.contactEmail !== undefined ? (b.contactEmail ? String(b.contactEmail).trim() : null) : cur.contact_email,
+      b.id,
+    ]);
     return resp({ ok: true });
   }
   if (p === "/api/departments/delete" && method === "POST") {
@@ -384,9 +428,26 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse> {
     return resp(await all("SELECT * FROM meetings WHERE year = ?", [year]));
   }
   if (p === "/api/meetings/set" && method === "POST") {
-    await run(`INSERT INTO meetings (dept_id, year, month, done, date, notes) VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT(dept_id, year, month) DO UPDATE SET done = excluded.done, date = excluded.date, notes = excluded.notes`,
-      [b.deptId, b.year, b.month, b.done ? 1 : 0, b.date || null, b.notes || ""]);
+    // Minutes live on the same row but are edited separately — preserve
+    // them unless the caller explicitly sends a minutes value.
+    const existing = (await one("SELECT minutes FROM meetings WHERE dept_id = ? AND year = ? AND month = ?",
+      [b.deptId, b.year, b.month])) as any;
+    const minutes = b.minutes !== undefined ? (b.minutes ? String(b.minutes) : null) : (existing ? existing.minutes : null);
+    await run(`INSERT INTO meetings (dept_id, year, month, done, date, notes, minutes) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(dept_id, year, month) DO UPDATE SET done = excluded.done, date = excluded.date, notes = excluded.notes, minutes = excluded.minutes`,
+      [b.deptId, b.year, b.month, b.done ? 1 : 0, b.date || null, b.notes || "", minutes]);
+    return resp({ ok: true });
+  }
+  if (p === "/api/meetings/minutes" && method === "POST") {
+    const existing = (await one("SELECT * FROM meetings WHERE dept_id = ? AND year = ? AND month = ?",
+      [b.deptId, b.year, b.month])) as any;
+    if (existing) {
+      await run("UPDATE meetings SET minutes = ? WHERE dept_id = ? AND year = ? AND month = ?",
+        [b.minutes ? String(b.minutes) : null, b.deptId, b.year, b.month]);
+    } else {
+      await run("INSERT INTO meetings (dept_id, year, month, done, date, notes, minutes) VALUES (?, ?, ?, 0, NULL, '', ?)",
+        [b.deptId, b.year, b.month, b.minutes ? String(b.minutes) : null]);
+    }
     return resp({ ok: true });
   }
 
@@ -395,8 +456,19 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse> {
     return resp(await all("SELECT * FROM todos ORDER BY id"));
   }
   if (p === "/api/todos" && method === "POST") {
-    const r = await run("INSERT INTO todos (text, created_at) VALUES (?, ?)", [String(b.text || "").trim(), Date.now()]);
+    const r = await run("INSERT INTO todos (text, created_at, due_date) VALUES (?, ?, ?)",
+      [String(b.text || "").trim(), Date.now(), b.dueDate ? String(b.dueDate) : null]);
     return resp({ ok: true, id: r.lastInsertRowid });
+  }
+  if (p === "/api/todos/update" && method === "POST") {
+    const cur = (await one("SELECT * FROM todos WHERE id = ?", [b.id])) as any;
+    if (!cur) return resp({ ok: false, error: "not_found" }, 404);
+    await run("UPDATE todos SET text = ?, due_date = ? WHERE id = ?", [
+      b.text !== undefined ? String(b.text).trim() : cur.text,
+      b.dueDate !== undefined ? (b.dueDate ? String(b.dueDate) : null) : cur.due_date,
+      b.id,
+    ]);
+    return resp({ ok: true });
   }
   if (p === "/api/todos/toggle" && method === "POST") {
     await run("UPDATE todos SET done = ? WHERE id = ?", [b.done ? 1 : 0, b.id]);
@@ -421,7 +493,120 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse> {
     return resp({ ok: true, id: r.lastInsertRowid });
   }
   if (p === "/api/legal/delete" && method === "POST") {
+    await run("DELETE FROM legal_diary WHERE card_id = ?", [b.id]);
     await run("DELETE FROM legal_cards WHERE id = ?", [b.id]);
+    return resp({ ok: true });
+  }
+  if (p === "/api/legal/urgent" && method === "POST") {
+    await run("UPDATE legal_cards SET urgent = ? WHERE id = ?", [b.urgent ? 1 : 0, b.id]);
+    return resp({ ok: true });
+  }
+
+  // ---- case diary (text entries per legal card; no document uploads) ----
+  if (p === "/api/legal/diary" && method === "GET") {
+    return resp(await all("SELECT * FROM legal_diary ORDER BY date DESC, id DESC"));
+  }
+  if (p === "/api/legal/diary" && method === "POST") {
+    const r = await run("INSERT INTO legal_diary (card_id, date, note, advocate, created_at) VALUES (?, ?, ?, ?, ?)",
+      [b.cardId, b.date ? String(b.date) : null, String(b.note || ""), String(b.advocate || ""), Date.now()]);
+    return resp({ ok: true, id: r.lastInsertRowid });
+  }
+  if (p === "/api/legal/diary/update" && method === "POST") {
+    const cur = (await one("SELECT * FROM legal_diary WHERE id = ?", [b.id])) as any;
+    if (!cur) return resp({ ok: false, error: "not_found" }, 404);
+    await run("UPDATE legal_diary SET date = ?, note = ?, advocate = ? WHERE id = ?", [
+      b.date !== undefined ? (b.date ? String(b.date) : null) : cur.date,
+      b.note !== undefined ? String(b.note) : cur.note,
+      b.advocate !== undefined ? String(b.advocate) : cur.advocate,
+      b.id,
+    ]);
+    return resp({ ok: true });
+  }
+  if (p === "/api/legal/diary/delete" && method === "POST") {
+    await run("DELETE FROM legal_diary WHERE id = ?", [b.id]);
+    return resp({ ok: true });
+  }
+
+  // ---- notices ----
+  if (p === "/api/notices" && method === "GET") {
+    return resp(await all("SELECT * FROM notices ORDER BY pinned DESC, id DESC"));
+  }
+  if (p === "/api/notices" && method === "POST") {
+    const r = await run("INSERT INTO notices (title, body, date, pinned, created_at) VALUES (?, ?, ?, ?, ?)",
+      [String(b.title || "").trim(), String(b.body || ""), b.date ? String(b.date) : null, b.pinned ? 1 : 0, Date.now()]);
+    return resp({ ok: true, id: r.lastInsertRowid });
+  }
+  if (p === "/api/notices/update" && method === "POST") {
+    const cur = (await one("SELECT * FROM notices WHERE id = ?", [b.id])) as any;
+    if (!cur) return resp({ ok: false, error: "not_found" }, 404);
+    await run("UPDATE notices SET title = ?, body = ?, date = ?, pinned = ? WHERE id = ?", [
+      b.title !== undefined ? String(b.title).trim() : cur.title,
+      b.body !== undefined ? String(b.body) : cur.body,
+      b.date !== undefined ? (b.date ? String(b.date) : null) : cur.date,
+      b.pinned !== undefined ? (b.pinned ? 1 : 0) : cur.pinned,
+      b.id,
+    ]);
+    return resp({ ok: true });
+  }
+  if (p === "/api/notices/delete" && method === "POST") {
+    await run("DELETE FROM notices WHERE id = ?", [b.id]);
+    return resp({ ok: true });
+  }
+
+  // ---- backup & restore ----
+  // Backup = every user-owned data set in one JSON document. Deliberately
+  // EXCLUDED: the password hash, login sessions (restoring must never
+  // touch how the user signs in). Legal documents are not part of the
+  // app (feature dropped by the user), so there is nothing of that kind.
+  if (p === "/api/backup" && method === "GET") {
+    const prof = (await one("SELECT name, mobile, role, photo FROM profile WHERE id = 1")) as any;
+    const a = await getAuth();
+    return resp({
+      app: "office-daily-work-dashboard",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      departments: await all("SELECT * FROM departments ORDER BY sort, id"),
+      meetings: await all("SELECT * FROM meetings ORDER BY year, month, dept_id"),
+      todos: await all("SELECT * FROM todos ORDER BY id"),
+      legal: await all("SELECT * FROM legal_cards ORDER BY id"),
+      diary: await all("SELECT * FROM legal_diary ORDER BY id"),
+      notices: await all("SELECT * FROM notices ORDER BY id"),
+      profile: { ...prof, username: a.username || "" },
+    });
+  }
+  if (p === "/api/restore" && method === "POST") {
+    const isArr = (v: unknown) => Array.isArray(v);
+    if (!b || typeof b !== "object" || !isArr(b.departments) || !isArr(b.meetings) ||
+        !isArr(b.todos) || !isArr(b.legal) || !isArr(b.notices)) {
+      return resp({ ok: false, error: "bad_backup" }, 400);
+    }
+    const stmts: { sql: string; args: unknown[] }[] = [
+      { sql: "DELETE FROM meetings", args: [] },
+      { sql: "DELETE FROM departments", args: [] },
+      { sql: "DELETE FROM todos", args: [] },
+      { sql: "DELETE FROM legal_cards", args: [] },
+      { sql: "DELETE FROM legal_diary", args: [] },
+      { sql: "DELETE FROM notices", args: [] },
+    ];
+    // legal_diary is optional in the file: backups exported before the
+    // Case Diary feature existed simply have no diary section.
+    const diaryRows = Array.isArray(b.diary) ? b.diary : [];
+    for (const d of b.departments) stmts.push({ sql: "INSERT INTO departments (id, name, sort, contact_name, contact_phone, contact_email) VALUES (?, ?, ?, ?, ?, ?)", args: [d.id, String(d.name ?? ""), Number(d.sort) || 0, d.contact_name ?? null, d.contact_phone ?? null, d.contact_email ?? null] });
+    for (const m of b.meetings) stmts.push({ sql: "INSERT INTO meetings (dept_id, year, month, done, date, notes, minutes) VALUES (?, ?, ?, ?, ?, ?, ?)", args: [m.dept_id, m.year, m.month, m.done ? 1 : 0, m.date ?? null, String(m.notes ?? ""), m.minutes ?? null] });
+    for (const e of diaryRows) stmts.push({ sql: "INSERT INTO legal_diary (id, card_id, date, note, advocate, created_at) VALUES (?, ?, ?, ?, ?, ?)", args: [e.id, e.card_id, e.date ?? null, String(e.note ?? ""), String(e.advocate ?? ""), Number(e.created_at) || Date.now()] });
+    for (const td of b.todos) stmts.push({ sql: "INSERT INTO todos (id, text, done, created_at, due_date) VALUES (?, ?, ?, ?, ?)", args: [td.id, String(td.text ?? ""), td.done ? 1 : 0, Number(td.created_at) || Date.now(), td.due_date ?? null] });
+    for (const c of b.legal) stmts.push({ sql: "INSERT INTO legal_cards (id, name, url, last_hearing, next_hearing, last_result, checked_at, urgent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", args: [c.id, String(c.name ?? ""), String(c.url ?? ""), c.last_hearing ?? null, c.next_hearing ?? null, c.last_result ?? null, c.checked_at ?? null, c.urgent ? 1 : 0] });
+    for (const n of b.notices) stmts.push({ sql: "INSERT INTO notices (id, title, body, date, pinned, created_at) VALUES (?, ?, ?, ?, ?, ?)", args: [n.id, String(n.title ?? ""), String(n.body ?? ""), n.date ?? null, n.pinned ? 1 : 0, Number(n.created_at) || Date.now()] });
+    await db.batch(stmts as any, "write");
+    if (b.profile && typeof b.profile === "object") {
+      await run("UPDATE profile SET name = ?, mobile = ?, role = ?, photo = ? WHERE id = 1", [
+        String(b.profile.name ?? ""), String(b.profile.mobile ?? ""), String(b.profile.role ?? "Admin"),
+        b.profile.photo !== undefined ? b.profile.photo : null,
+      ]);
+      if (b.profile.username !== undefined) {
+        await run("UPDATE auth SET username = ? WHERE id = 1", [b.profile.username ? String(b.profile.username) : null]);
+      }
+    }
     return resp({ ok: true });
   }
   if (p === "/api/legal/refresh" && method === "POST") {
