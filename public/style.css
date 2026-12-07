@@ -367,6 +367,17 @@ main{width:100%;padding:18px 28px 56px}
 .conv-fileitem.dragging{opacity:.45}
 .conv-fileitem.drop-before{box-shadow:0 -2px 0 0 var(--accent)}
 .conv-fileitem.drop-after{box-shadow:0 2px 0 0 var(--accent)}
+/* Department drag-to-reorder (Settings): grip handle at the far left
+   of each row; the order set here is the master order every
+   department list follows. touch-action:none lets a touch-drag
+   reorder instead of scrolling the page. */
+.dept-row .dept-grip{display:flex;align-items:center;justify-content:center;width:22px;height:34px;margin:-4px -2px -4px -4px;color:var(--muted);cursor:grab;flex:none;border-radius:7px;touch-action:none}
+.dept-row .dept-grip:hover{color:var(--text);background:var(--surface2)}
+.dept-row .dept-grip:active{cursor:grabbing}
+.dept-row .dept-grip .ic{width:16px;height:16px;pointer-events:none}
+.dept-row.dragging{background:var(--surface);border-radius:10px;box-shadow:0 12px 26px -8px rgba(16,24,40,.35);position:relative;z-index:5;opacity:.95}
+.dept-row.drop-before{box-shadow:0 -2px 0 0 var(--accent)}
+.dept-row.drop-after{box-shadow:0 2px 0 0 var(--accent)}
 .conv-listhint{margin-top:10px}
 .conv-thumb{width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none;background:var(--surface2)}
 .conv-fileic{width:40px;height:40px;border-radius:8px;background:var(--surface2);color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none}

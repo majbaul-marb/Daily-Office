@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-19">
+<link rel="stylesheet" href="/style.css?v=dec2-20">
 </head>
 <body>
 <div id="app"></div>
@@ -97,7 +97,7 @@ const T = {
     statTotal:"মোট ডিপার্টমেন্ট", statDone:"মিটিং হয়েছে (Done)", statPending:"মিটিং হয়নি (Pending)",
     secPending:(n)=>`মিটিং হয়নি — Pending (${num(n)})`, secDone:(n)=>`মিটিং হয়েছে — Done (${num(n)})`,
     noMatch:"কোনো ডিপার্টমেন্ট মেলেনি।",
-    summary:(y)=>`${num(y)} সালের মাসভিত্তিক সারসংক্ষেপ`, deptMgmt:"ডিপার্টমেন্ট ব্যবস্থাপনা",
+    summary:(y)=>`${num(y)} সালের মাসভিত্তিক সারসংক্ষেপ`, deptMgmt:"ডিপার্টমেন্ট ব্যবস্থাপনা", deptDrag:"টেনে উপরে-নিচে সাজান",
     addDeptBtn:"যোগ করুন", rename:"নাম বদলান", deptNamePh:"ডিপার্টমেন্টের নাম", newDeptPh:"নতুন ডিপার্টমেন্টের নাম",
     confirmDelete:"মুছে ফেলতে চান তো?", legalEmpty:"কোনো কার্ড নেই।", saveFail:"সেভ করা যায়নি — আবার চেষ্টা করুন",
     dueDate:"শেষ তারিখ", dueToday:"আজই শেষ তারিখ", overdue:(d)=>`${num(d)} দিন পেরিয়ে গেছে`, dueIn:(d)=>`আর ${num(d)} দিন বাকি`,
@@ -170,7 +170,7 @@ const T = {
     statTotal:"Total departments", statDone:"Meetings held (Done)", statPending:"Meetings not held (Pending)",
     secPending:(n)=>`Meetings not held — Pending (${n})`, secDone:(n)=>`Meetings held — Done (${n})`,
     noMatch:"No department matches.",
-    summary:(y)=>`${y} month-by-month summary`, deptMgmt:"Department management",
+    summary:(y)=>`${y} month-by-month summary`, deptMgmt:"Department management", deptDrag:"Drag to reorder",
     addDeptBtn:"Add", rename:"Rename", deptNamePh:"Department name", newDeptPh:"New department name",
     confirmDelete:"Delete this?", legalEmpty:"No cards.", saveFail:"Couldn't save — please try again",
     dueDate:"Due date", dueToday:"Due today", overdue:(d)=>`Overdue by ${d} day${d === 1 ? "" : "s"}`, dueIn:(d)=>`Due in ${d} day${d === 1 ? "" : "s"}`,
@@ -3029,7 +3029,8 @@ function bindDeptDetail() {
 function deptView() {
   const L = t();
   const rows = state.departments.map((d, i) => `
-    <div class="todo-item">
+    <div class="todo-item dept-row" data-dept-row="${d.id}">
+      <span class="dept-grip" data-dept-grip="${d.id}" role="button" aria-label="${L.deptDrag}" title="${L.deptDrag}">${ICON.grip}</span>
       <b>${num(i + 1)}.</b>
       ${state.renameId === d.id
         ? `<input id="rn-input" value="${esc(d.name)}" style="flex:1;min-width:140px">
@@ -3041,12 +3042,82 @@ function deptView() {
     </div>`).join("");
   return `
   <div class="pagehead"><button class="chip" data-back>${ICON.back} ${L.settings}</button><h2>${L.depts}</h2></div>
-  <div class="card mt"><h3 style="margin:0 0 6px">${L.deptMgmt}</h3><div>${rows}</div>
+  <div class="card mt"><h3 style="margin:0 0 6px">${L.deptMgmt}</h3><div id="dept-list">${rows}</div>
     <div class="row mt"><input id="dept-new" placeholder="${L.newDeptPh}" style="flex:1;min-width:160px"><button class="btn" id="dept-add">${L.addDeptBtn}</button></div>
   </div>`;
 }
+/* Drag-to-reorder for the Settings department list. Pointer events
+   starting on the grip handle only, so mouse AND touch both work
+   (the grip carries touch-action:none in style.css, so a touch-drag
+   reorders instead of scrolling); Rename and delete are untouched.
+   The dragged row lifts and follows the pointer while the row under
+   the pointer shows a before/after marker. On release the shared
+   dragReorder() applies the move to state.departments — the master
+   order every department list in the app follows (Monthly Meeting
+   page first of all) — the re-render renumbers the serials, and the
+   new order is saved once via POST /api/departments/reorder; a
+   failed save reverts the order and toasts, via optimistic(). */
+function wireDeptDrag() {
+  const list = $("#dept-list");
+  if (!list) return;
+  let drag = null;
+  const rowEls = () => [...list.querySelectorAll("[data-dept-row]")];
+  const clearMarks = () => list.querySelectorAll(".drop-before,.drop-after").forEach(el => el.classList.remove("drop-before", "drop-after"));
+  const targetAt = (y) => {
+    const els = rowEls();
+    for (let i = 0; i < els.length; i++) {
+      if (els[i] === drag.row) continue;
+      const r = els[i].getBoundingClientRect();
+      if (y < r.top + r.height / 2) return { idx: i, before: true, el: els[i] };
+    }
+    const last = els[els.length - 1];
+    if (!last || last === drag.row) return null;
+    return { idx: els.length - 1, before: false, el: last };
+  };
+  const onMove = (e) => {
+    if (!drag) return;
+    drag.row.style.transform = `translateY(${e.clientY - drag.startY}px)`;
+    const tgt = targetAt(e.clientY);
+    drag.target = tgt;
+    clearMarks();
+    if (tgt) tgt.el.classList.add(tgt.before ? "drop-before" : "drop-after");
+  };
+  const onUp = () => {
+    if (!drag) return;
+    document.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerup", onUp);
+    document.removeEventListener("pointercancel", onUp);
+    const { from, target, row } = drag;
+    drag = null;
+    row.classList.remove("dragging");
+    row.style.transform = "";
+    clearMarks();
+    if (!target) return;
+    const prev = state.departments.slice();
+    if (dragReorder(state.departments, from, target.idx, target.before)) {
+      state.departments.forEach((d, i) => { d.sort = i; });
+      optimistic("dept-reorder",
+        () => {},
+        () => post("/api/departments/reorder", { ids: state.departments.map(d => d.id) }),
+        () => { state.departments = prev; prev.forEach((d, i) => { d.sort = i; }); });
+    }
+  };
+  list.addEventListener("pointerdown", (e) => {
+    const g = e.target.closest ? e.target.closest("[data-dept-grip]") : null;
+    if (!g || drag) return;
+    const row = g.closest("[data-dept-row]");
+    if (!row) return;
+    e.preventDefault();
+    drag = { row, from: rowEls().indexOf(row), startY: e.clientY, target: null };
+    row.classList.add("dragging");
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onUp);
+  });
+}
 function bindDepts() {
   $("[data-back]").onclick = () => { state.view = "settings"; render(); };
+  wireDeptDrag();
   $("#dept-add").onclick = async () => {
     const v = $("#dept-new").value.trim(); if (!v) return;
     const tid = tmpId(), item = { id: tid, name: v, sort: Number.MAX_SAFE_INTEGER };
@@ -3240,9 +3311,17 @@ function rowsData() {
     return { name: d.name, status: m?.done ? "Done" : "Pending", date: m?.done ? (m.date || "") : "" };
   });
   /* Exports only (rowsData feeds every export generator and nothing
-     on-screen): Done departments first, then Pending — stable within
-     each group — with SL renumbered in the exported order. */
-  const sorted = [...mapped.filter(r => r.status === "Done"), ...mapped.filter(r => r.status !== "Done")];
+     on-screen): Done departments first — sorted by meeting date,
+     oldest first (ISO dates compare chronologically as strings);
+     same-date ties alphabetical by department name; a Done row with
+     no recorded date (defensive only — marking Done defaults to that
+     day's date) keeps its original order at the end of the Done
+     group — then Pending in original list order, with SL renumbered
+     in the exported order. */
+  const doneRows = mapped.filter(r => r.status === "Done");
+  const datedDone = doneRows.filter(r => r.date);
+  datedDone.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)));
+  const sorted = [...datedDone, ...doneRows.filter(r => !r.date), ...mapped.filter(r => r.status !== "Done")];
   return sorted.map((r, i) => ({ ...r, sl: i + 1 }));
 }
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
