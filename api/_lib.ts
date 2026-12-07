@@ -116,6 +116,14 @@ CREATE TABLE IF NOT EXISTS notices (
           await run(`ALTER TABLE departments ADD COLUMN ${col} TEXT`);
         }
       }
+      // Department order (drag-to-reorder in Settings): the `sort`
+      // column is the master order for every department list in the
+      // app. Very old databases may not have it yet — add it and
+      // backfill from the current (id) order so nothing visibly moves.
+      if (!deptCols.some((c: any) => c.name === "sort")) {
+        await run("ALTER TABLE departments ADD COLUMN sort INTEGER NOT NULL DEFAULT 0");
+        await run("UPDATE departments SET sort = (SELECT COUNT(*) FROM departments d2 WHERE d2.id < departments.id)");
+      }
       const meetCols = await all("PRAGMA table_info(meetings)");
       if (!meetCols.some((c: any) => c.name === "minutes")) {
         await run("ALTER TABLE meetings ADD COLUMN minutes TEXT");
@@ -417,6 +425,28 @@ export async function handleApi(req: ApiRequest): Promise<ApiResponse> {
   if (p === "/api/departments/delete" && method === "POST") {
     await run("DELETE FROM meetings WHERE dept_id = ?", [b.id]);
     await run("DELETE FROM departments WHERE id = ?", [b.id]);
+    return resp({ ok: true });
+  }
+  if (p === "/api/departments/reorder" && method === "POST") {
+    // Save the full department order from a Settings drag: `ids` in
+    // the desired order. Listed ids take the leading positions in the
+    // given order; any existing department the list omits (e.g. one
+    // added in another tab a moment ago) keeps its current relative
+    // order after them, and unknown ids are ignored — the stored
+    // `sort` values are then renumbered 0..n-1 in that final order,
+    // which is what GET /api/departments sorts by everywhere.
+    if (!Array.isArray(b.ids)) return resp({ ok: false, error: "bad_order" }, 400);
+    const wanted = [...new Set(b.ids.map((x: unknown) => Number(x)).filter((n: number) => Number.isFinite(n)))];
+    if (!wanted.length) return resp({ ok: false, error: "bad_order" }, 400);
+    const current = (await all("SELECT id FROM departments ORDER BY sort, id")) as any[];
+    const existing = new Set(current.map((d: any) => Number(d.id)));
+    const head = wanted.filter((id: number) => existing.has(id));
+    const tail = current.map((d: any) => Number(d.id)).filter((id: number) => !head.includes(id));
+    const final = [...head, ...tail];
+    await db.batch(
+      final.map((id, i) => ({ sql: "UPDATE departments SET sort = ? WHERE id = ?", args: [i, id] })),
+      "write"
+    );
     return resp({ ok: true });
   }
   if (p === "/api/meetings" && method === "GET") {
