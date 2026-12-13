@@ -12,7 +12,7 @@
      @import at the top of style.css, which forced the browser to finish
      downloading style.css before it could even start fetching the font CSS. -->
 <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=dec2-20">
+<link rel="stylesheet" href="/style.css?v=dec2-21">
 </head>
 <body>
 <div id="app"></div>
@@ -126,6 +126,7 @@ const T = {
     compTitle:"ছবি Compress / Resize", compPick:"ছবি বেছে নিন", compQuality:"Quality (%)", compMaxW:"সর্বোচ্চ প্রস্থ", compOrig:"আসল", compNew:"নতুন", compDownload:"ডাউনলোড", compProcess:"Compress করুন", compFmt:"ফরম্যাট", compFail:"ছবিটি প্রসেস করা যায়নি।",
     qrTitle:"QR Code", qrPh:"লেখা বা লিংক লিখুন...", qrDownload:"QR PNG ডাউনলোড", qrLibErr:"QR লাইব্রেরি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", qrEmpty:"লেখা লিখলেই QR Code এখানে দেখা যাবে।",
     wmTitle:"PDF Watermark", wmPick:"PDF ফাইল বেছে নিন", wmText:"Watermark লেখা", wmOpacity:"Opacity (%)", wmBtn:"Watermark দিয়ে ডাউনলোড", wmNoFile:"আগে একটি PDF ফাইল বেছে নিন।",
+    pdf2imgTitle:"PDF থেকে ছবি (PDF to Image)", pdf2imgPick:"PDF ফাইল বেছে নিন", pdf2imgHint:"একটি PDF — প্রতিটি পেজ ছবি হয়ে যাবে", pdf2imgEmpty:"এখনো কোনো PDF ফাইল বেছে নেওয়া হয়নি।", pdf2imgFmt:"ফরম্যাট", pdf2imgScale:"সাইজ", pdf2imgDlAll:"সব পেজ ডাউনলোড", pdf2imgLibErr:"PDF লাইব্রেরি লোড করা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", pdf2imgNoFile:"আগে একটি PDF ফাইল বেছে নিন।", pdf2imgPages:(n)=>`মোট পেজ: ${num(n)}`, pdf2imgWorking:"ছবি তৈরি হচ্ছে…",
     wxToday:"আজকের আবহাওয়া (ঢাকা)",
   },
   en: { dash:"Dashboard", meeting:"Monthly Meeting", legal:"Legal", depts:"Departments",
@@ -199,6 +200,7 @@ const T = {
     compTitle:"Image Compress / Resize", compPick:"Choose images", compQuality:"Quality (%)", compMaxW:"Max width", compOrig:"Original", compNew:"New", compDownload:"Download", compProcess:"Compress", compFmt:"Format", compFail:"Could not process this image.",
     qrTitle:"QR Code", qrPh:"Type text or a link...", qrDownload:"Download QR PNG", qrLibErr:"Could not load the QR library — check your internet connection and try again.", qrEmpty:"Type something and the QR code will appear here.",
     wmTitle:"PDF Watermark", wmPick:"Choose a PDF file", wmText:"Watermark text", wmOpacity:"Opacity (%)", wmBtn:"Download with watermark", wmNoFile:"Choose a PDF file first.",
+    pdf2imgTitle:"PDF to Image", pdf2imgPick:"Choose a PDF file", pdf2imgHint:"One PDF — every page becomes an image", pdf2imgEmpty:"No PDF chosen yet.", pdf2imgFmt:"Format", pdf2imgScale:"Scale", pdf2imgDlAll:"Download all pages", pdf2imgLibErr:"Could not load the PDF library — check your internet connection and try again.", pdf2imgNoFile:"Choose a PDF file first.", pdf2imgPages:(n)=>`Total pages: ${n}`, pdf2imgWorking:"Rendering images…",
     wxToday:"Today's weather (Dhaka)",
   },
 };
@@ -476,7 +478,7 @@ function convToolsIndex() {
     { tool: "split", title: L.splitPdfTitle }, { tool: "pages", title: L.pagesPdfTitle },
     { tool: "datecalc", title: L.dateCalcTitle }, { tool: "vat", title: L.vatTitle },
     { tool: "imgcomp", title: L.compTitle }, { tool: "qr", title: L.qrTitle },
-    { tool: "watermark", title: L.wmTitle },
+    { tool: "watermark", title: L.wmTitle }, { tool: "pdf2img", title: L.pdf2imgTitle },
   ];
 }
 function searchMatches(q) {
@@ -1030,6 +1032,7 @@ function converterHubView() {
     ${card("imgcomp", "accent", ICON.image, L.compTitle)}
     ${card("qr", "blue", ICON.grid, L.qrTitle)}
     ${card("watermark", "amber", ICON.fileText, L.wmTitle)}
+    ${card("pdf2img", "green", ICON.image, L.pdf2imgTitle)}
   </div>`;
 }
 function converterToolView(tool) {
@@ -1046,6 +1049,7 @@ function converterToolView(tool) {
     imgcomp: { cls: "accent", icon: ICON.image,  title: L.compTitle,     body: compToolHTML },
     qr:    { cls: "blue",   icon: ICON.grid,     title: L.qrTitle,       body: qrToolHTML },
     watermark: { cls: "amber", icon: ICON.fileText, title: L.wmTitle,    body: wmToolHTML },
+    pdf2img: { cls: "green", icon: ICON.image,    title: L.pdf2imgTitle, body: pdf2imgToolHTML },
   }[tool];
   if (!meta) return converterHubView();
   return `
@@ -1175,6 +1179,7 @@ function bindConverter() {
   else if (state.convTool === "imgcomp") bindCompTool();
   else if (state.convTool === "qr") bindQrTool();
   else if (state.convTool === "watermark") bindWmTool();
+  else if (state.convTool === "pdf2img") bindPdf2imgTool();
   else bindPdfTools(); // img + merge pages (binders guard on missing elements)
 }
 function bindConverterHub() {
@@ -1979,6 +1984,153 @@ function bindWmTool() {
   const go = $("#wm-go");
   if (go) go.onclick = buildWatermarkPdf;
   enterSubmits("#wm-text", "#wm-go");
+}
+
+/* ================= converter tool 12: PDF to Image (Dec 13) =====
+   Every page of one PDF becomes an image, rendered in the browser
+   with pdf.js (legacy UMD build 3.11.174 — the last version that
+   ships a plain <script> build; 4.x is ESM-only). The worker script
+   is set explicitly from the same CDN version. Same lazy-load + clear
+   labelled error pattern as pdf-lib / qrcode-generator. */
+const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js";
+const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js";
+let pdfJsPromise = null;
+function loadPdfJs() {
+  if (window.pdfjsLib) {
+    if (window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    return Promise.resolve(window.pdfjsLib);
+  }
+  if (pdfJsPromise) return pdfJsPromise;
+  pdfJsPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = PDFJS_CDN;
+    s.async = true;
+    s.onload = () => {
+      if (window.pdfjsLib) {
+        if (window.pdfjsLib.GlobalWorkerOptions) window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+        resolve(window.pdfjsLib);
+      } else { pdfJsPromise = null; reject(new Error("pdfjs missing after load")); }
+    };
+    s.onerror = () => { pdfJsPromise = null; reject(new Error("pdfjs failed to load")); };
+    document.head.appendChild(s);
+  });
+  return pdfJsPromise;
+}
+let p2iItem = null;      // { file }
+let p2iPages = [];       // { n, canvas } — rendered at p2iScale
+let p2iFormat = "png";   // "png" | "jpg"
+let p2iScale = 2;        // 1 | 2
+function p2iMime() { return p2iFormat === "jpg" ? "image/jpeg" : "image/png"; }
+function p2iFileName(n) {
+  const base = (p2iItem ? p2iItem.file.name : "page").replace(/\.pdf$/i, "");
+  return `${base}-page-${n}.${p2iFormat === "jpg" ? "jpg" : "png"}`;
+}
+function pdf2imgToolHTML() {
+  const L = t();
+  return `
+      <div class="conv-drop">
+        <p class="conv-drop-hint">${L.pdf2imgHint}</p>
+        <label class="btn conv-pickbtn">${ICON.plus} ${L.pdf2imgPick}<input type="file" id="p2i-file" accept="application/pdf,.pdf" hidden></label>
+      </div>
+      <div class="conv-fxrow">
+        <div class="conv-field"><label class="conv-label" for="p2i-fmt">${L.pdf2imgFmt}</label>
+          <select class="conv-select" id="p2i-fmt">
+            <option value="png" ${p2iFormat === "png" ? "selected" : ""}>PNG</option>
+            <option value="jpg" ${p2iFormat === "jpg" ? "selected" : ""}>JPG</option>
+          </select></div>
+        <div class="conv-field"><label class="conv-label" for="p2i-scale">${L.pdf2imgScale}</label>
+          <select class="conv-select" id="p2i-scale">
+            <option value="1" ${p2iScale === 1 ? "selected" : ""}>1x</option>
+            <option value="2" ${p2iScale === 2 ? "selected" : ""}>2x</option>
+          </select></div>
+      </div>
+      <p class="conv-hint conv-hint-sp" id="p2i-info">${p2iItem ? esc(p2iItem.file.name) : L.pdf2imgEmpty}</p>
+      <ul class="conv-filelist" id="p2i-list"></ul>
+      <button class="btn conv-action" id="p2i-all" type="button" disabled>${ICON.download} ${L.pdf2imgDlAll}</button>
+      <p class="conv-err" id="p2i-err" hidden></p>
+      <p class="conv-note">${L.pdfLocalNote}</p>`;
+}
+function renderP2iList() {
+  const L = t(), ul = $("#p2i-list");
+  if (!ul) return;
+  ul.innerHTML = p2iPages.map((p) => `
+    <li class="conv-fileitem"><span class="p2i-thumbwrap"></span>
+      <span class="conv-filemeta"><span class="conv-filename">${L.pageN(p.n)}</span>
+      <span class="conv-filesize">${p.canvas.width} × ${p.canvas.height}px</span></span>
+      <span class="conv-filebtns">
+        <button type="button" class="conv-iconbtn" data-p2i-dl="${p.n}" aria-label="${L.compDownload}" title="${L.compDownload}">${ICON.download}</button>
+      </span></li>`).join("");
+  ul.querySelectorAll("li").forEach((li, i) => {
+    const wrap = li.querySelector(".p2i-thumbwrap");
+    if (wrap && p2iPages[i]) { const cv = p2iPages[i].canvas; cv.classList.add("p2i-thumb"); wrap.replaceWith(cv); }
+  });
+  ul.querySelectorAll("[data-p2i-dl]").forEach(b => b.onclick = () => p2iDownloadPage(Number(b.dataset.p2iDl)));
+  const all = $("#p2i-all");
+  if (all) all.disabled = p2iPages.length === 0;
+}
+function p2iCanvasBlob(cv) {
+  return new Promise((resolve) => {
+    if (!cv.toBlob) { resolve(null); return; }
+    cv.toBlob((blob) => resolve(blob), p2iMime(), p2iFormat === "jpg" ? 0.92 : undefined);
+  });
+}
+async function p2iDownloadPage(n) {
+  const L = t(), p = p2iPages.find(x => x.n === n);
+  if (!p) { pdfShowErr("p2i-err", L.pdf2imgNoFile); return; }
+  const blob = await p2iCanvasBlob(p.canvas);
+  if (!blob) { pdfShowErr("p2i-err", L.pdfFail); return; }
+  download(blob, p2iFileName(n));
+}
+async function p2iDownloadAll() {
+  const L = t();
+  if (!p2iPages.length) { pdfShowErr("p2i-err", L.pdf2imgNoFile); return; }
+  for (const p of p2iPages) {
+    const blob = await p2iCanvasBlob(p.canvas);
+    if (blob) download(blob, p2iFileName(p.n));
+    await new Promise(r => setTimeout(r, 200));
+  }
+  toast(L.pdfReady);
+}
+async function renderP2iPages() {
+  const L = t(), info = $("#p2i-info"), all = $("#p2i-all");
+  if (!p2iItem) return;
+  p2iPages = [];
+  renderP2iList();
+  if (info) info.textContent = L.pdf2imgWorking;
+  if (all) all.disabled = true;
+  let pdfjs;
+  try { pdfjs = await loadPdfJs(); } catch { pdfShowErr("p2i-err", L.pdf2imgLibErr); if (info) info.textContent = p2iItem.file.name; return; }
+  pdfShowErr("p2i-err", "");
+  try {
+    const doc = await pdfjs.getDocument({ data: await p2iItem.file.arrayBuffer() }).promise;
+    const total = doc.numPages;
+    for (let n = 1; n <= total; n++) {
+      const page = await doc.getPage(n);
+      const vp = page.getViewport({ scale: p2iScale });
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(vp.width));
+      cv.height = Math.max(1, Math.round(vp.height));
+      const cx = cv.getContext("2d");
+      if (cx) await page.render({ canvasContext: cx, viewport: vp }).promise;
+      p2iPages.push({ n, canvas: cv });
+    }
+    if (info) info.textContent = `${p2iItem.file.name} — ${L.pdf2imgPages(total)}`;
+    renderP2iList();
+  } catch { pdfShowErr("p2i-err", L.pdfFail); if (info) info.textContent = p2iItem.file.name; }
+}
+function bindPdf2imgTool() {
+  const fi = $("#p2i-file");
+  if (fi) fi.onchange = () => {
+    if (fi.files[0]) { p2iItem = { file: fi.files[0] }; renderP2iPages(); }
+    fi.value = "";
+  };
+  const f = $("#p2i-fmt");
+  if (f) f.addEventListener("change", () => { p2iFormat = f.value; renderP2iList(); });
+  const sc = $("#p2i-scale");
+  if (sc) sc.addEventListener("change", () => { p2iScale = Number(sc.value); if (p2iItem) renderP2iPages(); });
+  const all = $("#p2i-all");
+  if (all) all.onclick = p2iDownloadAll;
+  renderP2iList();
 }
 
 /* ================= insights charts (Dec 2) =================

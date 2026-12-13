@@ -380,6 +380,7 @@ main{width:100%;padding:18px 28px 56px}
 .dept-row.drop-after{box-shadow:0 2px 0 0 var(--accent)}
 .conv-listhint{margin-top:10px}
 .conv-thumb{width:40px;height:40px;object-fit:cover;border-radius:8px;flex:none;background:var(--surface2)}
+.p2i-thumb{width:40px;height:52px;object-fit:contain;border-radius:6px;flex:none;background:var(--surface2);border:1px solid var(--border)}
 .conv-fileic{width:40px;height:40px;border-radius:8px;background:var(--surface2);color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none}
 .conv-fileic .ic{width:18px;height:18px}
 .conv-filemeta{flex:1;min-width:0;display:flex;flex-direction:column}
